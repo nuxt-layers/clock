@@ -1,3 +1,4 @@
+import { useRuntimeConfig } from 'nuxt/server'
 import { useServerClock, useRequiredServerClock, serverTimeRuleProvenance, type ClockPort } from './index'
 import type { ClockDiagnosticPreferences, ClockDiagnosticSample } from '../shared/diagnostics'
 
@@ -11,13 +12,14 @@ export function readClockDiagnosticSample(options: {
   preferences?: ClockDiagnosticPreferences
   provider?: ClockPort
 } = {}): ClockDiagnosticSample {
-  const clock = options.provider
-    ? useRequiredServerClock(options.provider, options.preferences)
-    : useServerClock(options.preferences)
-  const preferences = options.preferences ?? {
-    locale: 'en-GB', timeZone: 'UTC', hourCycle: 'h23',
+  const defaults = useRuntimeConfig().public.clock as Partial<ClockDiagnosticPreferences>
+  const preferences: ClockDiagnosticPreferences = options.preferences ?? {
+    locale: defaults.locale ?? 'en-GB', timeZone: defaults.timeZone ?? 'UTC', hourCycle: defaults.hourCycle ?? 'h23',
     datePattern: 'dd/MM/yyyy', timePattern: 'HH:mm:ss', dateTimePattern: 'dd/MM/yyyy HH:mm:ss',
   }
+  const clock = options.provider
+    ? useRequiredServerClock(options.provider, preferences)
+    : useServerClock(preferences)
   // Validate every host-provided pattern before returning it to the viewer.
   clock.formatPattern(clock.parse('date', '2026-11-30'), preferences.datePattern)
   clock.formatPattern(clock.parse('time', '12:30:00'), preferences.timePattern)
