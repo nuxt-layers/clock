@@ -10,7 +10,7 @@ export function diagnosticResult(operation: () => string | number) {
 
 /** Client polling never substitutes browser time for a failed server reading. */
 export function useClockDiagnostics(endpoint: string) {
-  const { data, status, error, refresh } = useFetch<ClockDiagnosticSample>(endpoint, { server: false, dedupe: 'defer', cache: 'no-store' })
+  const { data, status, error, refresh } = useFetch<ClockDiagnosticSample>(endpoint, { server: false, immediate: false, dedupe: 'defer', cache: 'no-store' })
   const browserInstant = ref('')
   const preferences = ref<ClockDiagnosticPreferences | null>(null)
   const zoneSearch = ref('')
@@ -43,6 +43,8 @@ export function useClockDiagnostics(endpoint: string) {
   onMounted(() => {
     browserInstant.value = createClock().now()
     watch(data, sample => { if (sample) browserInstant.value = createClock().now() })
+    // Start the first request only after hydration, so SSR and client initially agree.
+    void refresh()
     timer = setInterval(() => { void refresh() }, 5000)
   })
   onBeforeUnmount(() => { if (timer !== undefined) clearInterval(timer) })
