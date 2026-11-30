@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "artefact": "clock",
+  "requirements": [
+    {
+      "id": "host-utc-assurance",
+      "kind": "utc-synchronisation",
+      "port": "ClockPort.now() and separately enforced host assurance evidence",
+      "contract": "CONTRACT.md",
+      "compatibility": "Infrastructure-owned UTC synchronisation and assurance per CFG-07, INF-05 and CLK-03; the host supplies validated time and the consuming server operation enforces its declared assurance policy. No direct NTP client or provider-specific binding.",
+      "optional": true,
+      "failureBehavior": "Fail closed for operations that require trusted current time when the provider or sufficient assurance is unavailable. Never silently substitute unverified time.",
+      "absenceBehavior": "Standalone temporal operations and explicitly non-authoritative system-clock use remain supported. Authoritative operation is not available without the required host provider and independently sufficient assurance."
+    }
+  ]
+}
