@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { createClock, createRequiredClock, type Disambiguation, type InterchangeFormat } from '../../../shared/core'
+import { formatDiagnosticSample } from '../../../shared/diagnostics'
 import { diagnosticResult, useClockDiagnostics } from '../../composables/useClockDiagnostics'
 
 const props = defineProps<{ endpoint: string }>()
@@ -45,9 +46,7 @@ const simulatedNow = computed(() => diagnosticResult(() => simulation.now()))
 const simulatedConversion = computed(() => diagnosticResult(() => simulation.parseInterchange('rfc3339', '2026-11-30T12:00:00Z').value))
 const timePatternPreview = computed(() => diagnosticResult(() => {
   if (!data.value || !preferences.value) return 'Waiting for server sample'
-  const clock = createClock(preferences.value)
-  const localTime = clock.toZone(data.value.instant, preferences.value.timeZone).slice(11).replace(/[+-][0-9]{2}:[0-9]{2}\[.*\]$/, '')
-  return clock.formatPattern(clock.parse('time', localTime), preferences.value.timePattern)
+  return formatDiagnosticSample(data.value.instant, preferences.value, 'time')
 }))
 const patternInput = ref('30/11/2026')
 const parsedPattern = computed(() => diagnosticResult(() => {
@@ -97,8 +96,8 @@ const parsedPattern = computed(() => diagnosticResult(() => {
         <div v-if="preferences" class="clock-fields">
           <label>Locale (BCP 47)<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.locale" maxlength="64"></label>
           <label>Search time zones<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="zoneSearch" type="search" placeholder="e.g. Tokyo"></label>
-          <label>Time zone<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.timeZone"><option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option></select></label>
-          <label>Hour cycle<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.hourCycle"><option v-for="cycle in ['h11','h12','h23','h24']" :key="cycle">{{ cycle }}</option></select></label>
+          <label>Time zone<select aria-label="Time zone" class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.timeZone"><option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option></select></label>
+          <label>Hour cycle<select aria-label="Hour cycle" class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.hourCycle"><option v-for="cycle in ['h11','h12','h23','h24']" :key="cycle">{{ cycle }}</option></select></label>
           <label>Date pattern<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.datePattern" maxlength="128"></label>
           <label>Time pattern<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.timePattern" maxlength="128"></label>
           <label class="clock-wide">Date and time pattern<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.dateTimePattern" maxlength="128"></label>
@@ -131,22 +130,22 @@ const parsedPattern = computed(() => diagnosticResult(() => {
         <p class="clock-muted">Resolve a civil time using an explicit ambiguity policy.</p>
         <label>Local date and time<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="local" maxlength="40"></label>
         <label>DST time zone<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="dstZone" maxlength="64"></label>
-        <label>Disambiguation<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="policy"><option v-for="item in ['reject','earlier','later','compatible']" :key="item">{{ item }}</option></select></label>
+        <label>Disambiguation<select aria-label="Disambiguation" class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="policy"><option v-for="item in ['reject','earlier','later','compatible']" :key="item">{{ item }}</option></select></label>
         <div class="clock-actions"><button type="button" class="clock-button border-edge-base-default bg-fill-base-default text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" @click="local = '2026-10-25T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Autumn overlap</button><button type="button" class="clock-button border-edge-base-default bg-fill-base-default text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" @click="local = '2026-03-29T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Spring gap</button></div>
         <output class="clock-output" :class="{ 'clock-error': dst.error }">{{ dst.value }}</output>
       </section>
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
         <h3>Calendar and elapsed arithmetic</h3>
         <label>Calendar date<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="date" maxlength="10"></label>
-        <div class="clock-fields"><label>Amount<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model.number="amount" type="number" step="1"></label><label>Calendar unit<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="dateUnit"><option v-for="unit in ['days','weeks','months','years']" :key="unit">{{ unit }}</option></select></label></div>
+        <div class="clock-fields"><label>Amount<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model.number="amount" type="number" step="1"></label><label>Calendar unit<select aria-label="Calendar unit" class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="dateUnit"><option v-for="unit in ['days','weeks','months','years']" :key="unit">{{ unit }}</option></select></label></div>
         <output class="clock-output" :class="{ 'clock-error': calendar.error }">{{ calendar.value }}</output>
         <label>Start instant<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="from" maxlength="40"></label><label>End instant<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="to" maxlength="40"></label>
-        <label>Elapsed unit<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="elapsedUnit"><option v-for="unit in ['hours','minutes','seconds','milliseconds']" :key="unit">{{ unit }}</option></select></label>
+        <label>Elapsed unit<select aria-label="Elapsed unit" class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="elapsedUnit"><option v-for="unit in ['hours','minutes','seconds','milliseconds']" :key="unit">{{ unit }}</option></select></label>
         <output class="clock-output" :class="{ 'clock-error': elapsed.error }">{{ elapsed.value }} {{ elapsed.error ? '' : elapsedUnit }}</output>
       </section>
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
         <h3>Protocol interchange</h3>
-        <label>Protocol format<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="format" @change="input = examples[format]"><option v-for="(_, name) in examples" :key="name" :value="name">{{ name }}</option></select></label>
+        <label>Protocol format<select aria-label="Protocol format" class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="format" @change="input = examples[format]"><option v-for="(_, name) in examples" :key="name" :value="name">{{ name }}</option></select></label>
         <label>Protocol input<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="input" maxlength="64"></label>
         <output class="clock-output" :class="{ 'clock-error': protocol.error }">{{ protocol.value }}</output>
         <p class="clock-muted">Canonical instant → protocol representation. Fractional precision may be reduced by the selected format.</p>
