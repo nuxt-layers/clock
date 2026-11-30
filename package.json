@@ -12,7 +12,8 @@
   "exports": {
     ".": "./nuxt.config.ts",
     "./core": "./shared/core.ts",
-    "./server": "./server/index.ts"
+    "./server": "./server/index.ts",
+    "./diagnostics-server": "./server/diagnostics.ts"
   },
   "scripts": {
     "test": "vitest run --dir tests",
