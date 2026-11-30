@@ -64,7 +64,7 @@ const parsedPattern = computed(() => diagnosticResult(() => {
         <h1>Clock verification</h1>
         <p>Inspect server time, presentation preferences and deterministic temporal operations.</p>
       </div>
-      <button type="button" class="clock-button" :disabled="status === 'pending'" @click="refresh()">Refresh server sample</button>
+      <button type="button" class="clock-button border-edge-base-default bg-fill-base-default text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" :disabled="status === 'pending'" @click="refresh()">Refresh server sample</button>
     </header>
     <p v-if="error" role="alert" class="clock-alert">Server sample unavailable. Any previous values are stale; browser time is not a substitute.</p>
     <p v-else-if="!data" role="status">Waiting for the host's server sample…</p>
@@ -92,20 +92,20 @@ const parsedPattern = computed(() => diagnosticResult(() => {
 
     <div class="clock-grid clock-main-grid">
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
-        <div class="clock-section-heading"><h2>Presentation preferences</h2><button type="button" class="clock-button" :disabled="!data" @click="resetPreferences">Reset to server values</button></div>
+        <div class="clock-section-heading"><h2>Presentation preferences</h2><button type="button" class="clock-button border-edge-base-default bg-fill-base-default text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" :disabled="!data" @click="resetPreferences">Reset to server values</button></div>
         <p class="clock-muted">Source: {{ data?.preferenceSource ?? 'Unavailable' }}. Edits are temporary previews, not saved settings.</p>
         <div v-if="preferences" class="clock-fields">
-          <label>Locale (BCP 47)<input v-model="preferences.locale" maxlength="64"></label>
-          <label>Search time zones<input v-model="zoneSearch" type="search" placeholder="e.g. Tokyo"></label>
-          <label>Time zone<select v-model="preferences.timeZone"><option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option></select></label>
-          <label>Hour cycle<select v-model="preferences.hourCycle"><option v-for="cycle in ['h11','h12','h23','h24']" :key="cycle">{{ cycle }}</option></select></label>
-          <label>Date pattern<input v-model="preferences.datePattern" maxlength="128"></label>
-          <label>Time pattern<input v-model="preferences.timePattern" maxlength="128"></label>
-          <label class="clock-wide">Date and time pattern<input v-model="preferences.dateTimePattern" maxlength="128"></label>
+          <label>Locale (BCP 47)<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.locale" maxlength="64"></label>
+          <label>Search time zones<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="zoneSearch" type="search" placeholder="e.g. Tokyo"></label>
+          <label>Time zone<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.timeZone"><option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option></select></label>
+          <label>Hour cycle<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.hourCycle"><option v-for="cycle in ['h11','h12','h23','h24']" :key="cycle">{{ cycle }}</option></select></label>
+          <label>Date pattern<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.datePattern" maxlength="128"></label>
+          <label>Time pattern<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.timePattern" maxlength="128"></label>
+          <label class="clock-wide">Date and time pattern<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="preferences.dateTimePattern" maxlength="128"></label>
         </div>
         <div class="clock-result" role="status"><span>Formatted result</span><strong :class="{ 'clock-error': preview.error }">{{ preview.value }}</strong></div>
         <p>Time pattern result: <output :class="{ 'clock-error': timePatternPreview.error }">{{ timePatternPreview.value }}</output></p>
-        <label>Parse a date with the selected pattern<input v-model="patternInput" maxlength="256"></label>
+        <label>Parse a date with the selected pattern<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="patternInput" maxlength="256"></label>
         <output class="clock-output" :class="{ 'clock-error': parsedPattern.error }">{{ parsedPattern.value }}</output>
       </section>
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
@@ -129,32 +129,32 @@ const parsedPattern = computed(() => diagnosticResult(() => {
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
         <h3>Daylight-saving transitions</h3>
         <p class="clock-muted">Resolve a civil time using an explicit ambiguity policy.</p>
-        <label>Local date and time<input v-model="local" maxlength="40"></label>
-        <label>DST time zone<input v-model="dstZone" maxlength="64"></label>
-        <label>Disambiguation<select v-model="policy"><option v-for="item in ['reject','earlier','later','compatible']" :key="item">{{ item }}</option></select></label>
-        <div class="clock-actions"><button type="button" class="clock-button" @click="local = '2026-10-25T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Autumn overlap</button><button type="button" class="clock-button" @click="local = '2026-03-29T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Spring gap</button></div>
+        <label>Local date and time<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="local" maxlength="40"></label>
+        <label>DST time zone<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="dstZone" maxlength="64"></label>
+        <label>Disambiguation<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="policy"><option v-for="item in ['reject','earlier','later','compatible']" :key="item">{{ item }}</option></select></label>
+        <div class="clock-actions"><button type="button" class="clock-button border-edge-base-default bg-fill-base-default text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" @click="local = '2026-10-25T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Autumn overlap</button><button type="button" class="clock-button border-edge-base-default bg-fill-base-default text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" @click="local = '2026-03-29T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Spring gap</button></div>
         <output class="clock-output" :class="{ 'clock-error': dst.error }">{{ dst.value }}</output>
       </section>
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
         <h3>Calendar and elapsed arithmetic</h3>
-        <label>Calendar date<input v-model="date" maxlength="10"></label>
-        <div class="clock-fields"><label>Amount<input v-model.number="amount" type="number" step="1"></label><label>Calendar unit<select v-model="dateUnit"><option v-for="unit in ['days','weeks','months','years']" :key="unit">{{ unit }}</option></select></label></div>
+        <label>Calendar date<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="date" maxlength="10"></label>
+        <div class="clock-fields"><label>Amount<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model.number="amount" type="number" step="1"></label><label>Calendar unit<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="dateUnit"><option v-for="unit in ['days','weeks','months','years']" :key="unit">{{ unit }}</option></select></label></div>
         <output class="clock-output" :class="{ 'clock-error': calendar.error }">{{ calendar.value }}</output>
-        <label>Start instant<input v-model="from" maxlength="40"></label><label>End instant<input v-model="to" maxlength="40"></label>
-        <label>Elapsed unit<select v-model="elapsedUnit"><option v-for="unit in ['hours','minutes','seconds','milliseconds']" :key="unit">{{ unit }}</option></select></label>
+        <label>Start instant<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="from" maxlength="40"></label><label>End instant<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="to" maxlength="40"></label>
+        <label>Elapsed unit<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="elapsedUnit"><option v-for="unit in ['hours','minutes','seconds','milliseconds']" :key="unit">{{ unit }}</option></select></label>
         <output class="clock-output" :class="{ 'clock-error': elapsed.error }">{{ elapsed.value }} {{ elapsed.error ? '' : elapsedUnit }}</output>
       </section>
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
         <h3>Protocol interchange</h3>
-        <label>Protocol format<select v-model="format" @change="input = examples[format]"><option v-for="(_, name) in examples" :key="name" :value="name">{{ name }}</option></select></label>
-        <label>Protocol input<input v-model="input" maxlength="64"></label>
+        <label>Protocol format<select class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="format" @change="input = examples[format]"><option v-for="(_, name) in examples" :key="name" :value="name">{{ name }}</option></select></label>
+        <label>Protocol input<input class="border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-edge-base-focus" v-model="input" maxlength="64"></label>
         <output class="clock-output" :class="{ 'clock-error': protocol.error }">{{ protocol.value }}</output>
         <p class="clock-muted">Canonical instant → protocol representation. Fractional precision may be reduced by the selected format.</p>
       </section>
       <section class="clock-panel bg-fill-base-default text-pen-base-default border-edge-base-default">
         <h3>Provider failure and recovery</h3>
         <p class="clock-muted">Isolated simulation. Never changes the actual server provider.</p>
-        <button type="button" class="clock-button" :aria-pressed="failed" @click="failed = !failed">{{ failed ? 'Restore simulated provider' : 'Simulate provider failure' }}</button>
+        <button type="button" class="clock-button border-edge-base-default bg-fill-base-default text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" :aria-pressed="failed" @click="failed = !failed">{{ failed ? 'Restore simulated provider' : 'Simulate provider failure' }}</button>
         <dl class="clock-facts"><div><dt>Current instant</dt><dd :class="{ 'clock-error': simulatedNow.error }">{{ simulatedNow.value }}</dd></div><div><dt>Pure conversion</dt><dd>{{ simulatedConversion.value }}</dd></div></dl>
         <p class="clock-muted">Current-time access fails closed; absolute conversions remain available.</p>
       </section>
@@ -175,20 +175,20 @@ const parsedPattern = computed(() => diagnosticResult(() => {
 .clock-grid { display:grid; gap:1rem; margin-bottom:1.5rem; }
 .clock-time-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
 .clock-main-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.clock-panel { min-width:0; border:1px solid; border-color:var(--clock-diagnostic-edge, GrayText); border-radius:.75rem; padding:1.15rem; }
+.clock-panel { min-width:0; border-width:1px; border-style:solid; border-radius:.75rem; padding:1.15rem; }
 .clock-display { display:block; font-size:clamp(1.65rem,3vw,2.4rem); font-weight:650; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; line-height:1.3; }
 .clock-selected { font-size:clamp(1.2rem,2.5vw,1.75rem); }
 .clock-muted { font-size:.875rem; }
 .clock-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 .75rem; }
 .clock-wide { grid-column:1/-1; }
 .clock-diagnostics label { display:grid; gap:.35rem; font-size:.875rem; font-weight:600; margin:.75rem 0; min-width:0; }
-.clock-diagnostics input,.clock-diagnostics select,.clock-button { font:inherit; color:inherit; background:transparent; border:1px solid; border-color:var(--clock-diagnostic-edge, GrayText); border-radius:.4rem; min-height:2.75rem; padding:.5rem .65rem; width:100%; }
+.clock-diagnostics input,.clock-diagnostics select,.clock-button { font:inherit; color:inherit; background:transparent; border-width:1px; border-style:solid; border-radius:.4rem; min-height:2.75rem; padding:.5rem .65rem; width:100%; }
 .clock-diagnostics select option { background:Canvas; color:CanvasText; }
 .clock-button { width:auto; cursor:pointer; font-weight:600; }
 .clock-button:hover { text-decoration:underline; }
 .clock-button:disabled { opacity:.6; cursor:not-allowed; }
 .clock-diagnostics :is(input,select,button):focus-visible { outline:3px solid currentColor; outline-offset:2px; }
-.clock-result,.clock-output { display:grid; gap:.3rem; padding:.8rem; margin:.75rem 0; border:1px solid; border-color:var(--clock-diagnostic-edge, GrayText); border-radius:.4rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.clock-result,.clock-output { display:grid; gap:.3rem; padding:.8rem; margin:.75rem 0; border-width:1px; border-style:solid; border-radius:.4rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .clock-result strong { font-size:1.25rem; }
 .clock-result span { font-size:.8rem; }
 .clock-notice,.clock-alert,.clock-error { font-weight:700; }
