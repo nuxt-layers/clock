@@ -247,7 +247,7 @@ export function createClock(settings: ClockSettings = {}, provider: ClockPort = 
       }
     },
     parse, isValid, serialise, toZone, toInstant, resolveLocal, add, compare, formatPattern, parsePattern, formatInterchange, isValidTimeZone, timeZones, difference, midpoint,
-    parseInterchange: (format: InterchangeFormat, input: string | number): Value => parseInterchangeAt(format, input, Number(now().slice(0, 4))),
+    parseInterchange: (format: InterchangeFormat, input: string | number): Value => parseInterchangeAt(format, input, () => Number(now().slice(0, 4))),
     format: (v: Value, opts: DisplayOptions = {}) => format(v, { locale, hourCycle, ...opts, timeZone: opts.timeZone ?? timeZone }),
   })
 }
