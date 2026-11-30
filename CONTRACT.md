@@ -23,6 +23,12 @@ export default defineNuxtConfig({
 
 The host need not write adapters or register HTTP endpoints for the capability. The layer adds no HTTP routes. Install with the host's package manager, then compose with `extends` as above; an example is in `examples/minimal-host`.
 
+## Optional diagnostic presentation
+
+The Nuxt layer remains headless by default. A host may explicitly mount its auto-imported `<ClockDiagnostics endpoint="/api/clock-diagnostics" />` component in an authorised developer/diagnostic page. No routes, navigation, preference storage or operational synchronisation controls are registered by Clock.
+
+The host owns the Nitro GET route, authorisation and viewer-scoped Configuration resolution. From that handler import `readClockDiagnosticSample` from `@nuxt-layers/clock/diagnostics-server`, return its result with `Cache-Control: no-store`, and pass authorised presentation preferences and, when appropriate, the injected server provider. An explicitly missing/failing provider is rejected, not replaced. Without a provider, the sample is labelled server system clock, not verified. The optional entry point exports the sample/preferences types and helper only; existing core and server entry points are unchanged. See the local minimal host for an example. The component refreshes server data after hydration, shows browser comparison separately, and keeps preview changes and failure simulations local. It does not certify source quality or edit Configuration. The host controls appearance and access.
+
 ## Settings
 
 | Setting | Default | Meaning |
