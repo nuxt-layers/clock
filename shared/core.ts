@@ -247,9 +247,18 @@ export function createClock(settings: ClockSettings = {}, provider: ClockPort = 
       }
     },
     parse, isValid, serialise, toZone, toInstant, resolveLocal, add, compare, formatPattern, parsePattern, formatInterchange, isValidTimeZone, timeZones, difference, midpoint,
-    parseInterchange: (format: InterchangeFormat, input: string | number): Value => parseInterchangeAt(format, input, Number(now().slice(0, 4))),
+    parseInterchange: (format: InterchangeFormat, input: string | number): Value => parseInterchangeAt(format, input, () => Number(now().slice(0, 4))),
     format: (v: Value, opts: DisplayOptions = {}) => format(v, { locale, hourCycle, ...opts, timeZone: opts.timeZone ?? timeZone }),
   })
+}
+/**
+ * Explicit provider-required composition. A provider is supplied by the trusted
+ * server host; its presence does not certify UTC synchronisation or quality.
+ * Never use the implicit system-clock fallback in this mode.
+ */
+export function createRequiredClock(provider: ClockPort | null | undefined, settings: ClockSettings = {}) {
+  if (!provider || typeof provider.now !== 'function') return fail('CLOCK_INVALID_CONFIG')
+  return createClock(settings, provider)
 }
 const systemClock = createClock()
 export const now = systemClock.now

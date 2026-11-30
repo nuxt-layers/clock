@@ -54,7 +54,7 @@ function numeric(input: string | number, integerOnly: boolean): string {
   return typeof input === 'string' ? input : invalidInput()
 }
 
-export function parseInterchangeAt(format: InterchangeFormat, input: string | number, currentYear: number): Value {
+export function parseInterchangeAt(format: InterchangeFormat, input: string | number, currentYear: () => number): Value {
   if (!formats.includes(format)) throw new ClockError('CLOCK_UNSUPPORTED_OPERATION')
   if (format === 'numericDate') return fromEpoch(decimalNanoseconds(numeric(input, false), 9))
   if (format === 'epochMilliseconds') return fromEpoch(decimalNanoseconds(numeric(input, true), 6))
@@ -69,8 +69,9 @@ export function parseInterchangeAt(format: InterchangeFormat, input: string | nu
         return instant(`${m[4]}-${month(m[3]!)}-${m[2]}`, m[5]!, 'Z', day(m[1]!))
       if ((m = new RegExp(`^(${longDays.join('|')}), ([0-9]{2})-(${M})-([0-9]{2}) ([0-9]{2}:[0-9]{2}:[0-9]{2}) GMT$`).exec(input))) {
         // RFC 9110 §5.6.7: a two-digit year more than 50 years ahead belongs to the previous century.
-        let year = Math.floor(currentYear / 100) * 100 + Number(m[4])
-        if (year > currentYear + 50) year -= 100
+        const referenceYear = currentYear()
+        let year = Math.floor(referenceYear / 100) * 100 + Number(m[4])
+        if (year > referenceYear + 50) year -= 100
         return instant(`${pad(year, 4)}-${month(m[3]!)}-${m[2]}`, m[5]!, 'Z', day(m[1]!, longDays))
       }
       if ((m = new RegExp(`^(${D}) (${M}) ( [1-9]|[0-9]{2}) ([0-9]{2}:[0-9]{2}:[0-9]{2}) ([0-9]{4})$`).exec(input)))
