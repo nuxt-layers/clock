@@ -27,6 +27,24 @@ describe('explicit trusted host provider', () => {
     expect(unavailable.parse('date', '2026-11-30')).toEqual(parse('date', '2026-11-30'))
   })
 
+  it('keeps absolute protocol conversions available during an outage', () => {
+    let reads = 0
+    const clock = createRequiredClock({ now: () => {
+      reads++
+      throw new Error('source unavailable')
+    } })
+    const value = { kind: 'instant', value: '2026-11-08T17:00:00Z' } as const
+    for (const format of ['rfc3339', 'numericDate', 'epochMilliseconds', 'httpDate', 'rfc5322', 'iso8601Basic', 'asn1UtcTime', 'asn1GeneralizedTime'] as const) {
+      expect(clock.parseInterchange(format, clock.formatInterchange(value, format))).toEqual(value)
+    }
+    expect(clock.parseInterchange('httpDate', 'Sun Nov  6 08:49:37 1994').value).toBe('1994-11-06T08:49:37Z')
+    expect(() => clock.parseInterchange('httpDate', 'invalid')).toThrowError('CLOCK_INVALID_INPUT')
+    expect(() => clock.parseInterchange('unsupported' as never, 0)).toThrowError('CLOCK_UNSUPPORTED_OPERATION')
+    expect(reads).toBe(0)
+    expect(() => clock.parseInterchange('httpDate', 'Sunday, 06-Nov-94 08:49:37 GMT')).toThrowError('CLOCK_INVALID_INPUT')
+    expect(reads).toBe(1)
+  })
+
   it('keeps providers isolated and does not claim monotonic wall time', () => {
     let current = instant
     const first = createRequiredClock({ now: () => current })
