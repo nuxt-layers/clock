@@ -2,7 +2,7 @@
 
 > **In short:** a single typed date/time interface for Nuxt server and browser code, with explicit temporal types, time zones and deterministic testing.
 
-**Status:** Development consumer contract accepted against the current `master`. Core, Nuxt/Nitro and independent Git-backed consumption passed the Quality workflow, including frozen installs, tests, typechecks, production builds and the 50-line composition budget. This is not a formal package release.
+**Status:** The original development consumer contract was accepted against the previous `master`; the additive 1.1 trusted-time/provenance extension requires implementation and independent acceptance. Core, Nuxt/Nitro and independent Git-backed consumption passed the Quality workflow, including frozen installs, tests, typechecks, production builds and the 50-line composition budget. This is not a formal package release.
 
 ## Install
 
@@ -130,14 +130,53 @@ type ClockPort = { now(): string } // this layer returns UTC ISO 8601, e.g. 2026
 
 `now()` is synchronous and returns a valid instant. It is scoped per application/server request or test invocation, never a mutable global shared across requests. The return-value definition here applies to Clock's use of the port; it does not constrain other capabilities that use the same shape.
 
+## Trusted time and rule provenance — additive contract revision 1.1
+
+The original `ClockPort.now(): string`, default system-clock behaviour and all existing operations remain unchanged. For a server operation requiring a host provider, use the explicit provider-required variant:
+
+```ts
+import { useRequiredServerClock } from '@nuxt-layers/clock/server'
+// trustedProvider is the host-supplied ClockPort, not a browser value.
+// The owning server operation must separately enforce its required source assurance.
+const clock = useRequiredServerClock(trustedProvider)
+const instant = clock.now()
+```
+
+Portable consumers can call `createRequiredClock(provider, settings?)` from `/core`. Both variants refuse null, undefined or a missing callable `now` with `CLOCK_INVALID_CONFIG`. A provider exception or invalid reading fails with `CLOCK_INVALID_INPUT`, as for the original injected provider. Neither variant substitutes system or browser time. Pure conversions remain available on an instance whose provider subsequently fails.
+
+A valid reading is **not** proof of synchronisation. Infrastructure owns the applied UTC source, host synchronisation, recovery and assurance; Observability owns operational health history. Configuration/Profile/host own effective display preferences. Source selection is an Infrastructure policy (CFG-07 and INF-05), not a tenant preference. The host supplies the trusted provider and separate quality evidence; the protected domain operation owns its trust/freshness threshold and must fail closed for missing, stale or insufficient assurance. No NTP queries, synchronisation daemon, quality certification, monotonic interval counter or automatic fallback are provided by Clock.
+
+For CLK-01, the Node server entry also exports:
+
+```ts
+serverTimeRuleProvenance(): {
+  readonly runtime: 'node'
+  readonly nodeVersion: string
+  readonly v8Version: string
+  readonly icuVersion: string | null
+  readonly tzdbVersion: string | null
+  readonly evidence: 'runtime-reported'
+}
+resolveServerLocalWithProvenance(local: LocalDateTime, timeZone: string, disambiguation?: Disambiguation): {
+  readonly localDateTime: LocalDateTime
+  readonly timeZone: string
+  readonly disambiguation: Disambiguation
+  readonly zonedDateTime: ZonedDateTime
+  readonly instant: Instant
+  readonly rules: ReturnType<typeof serverTimeRuleProvenance>
+}
+```
+
+The second function delegates to the established strict resolution and conversion operations and retains the original local intent, zone, resolution policy and resulting instant. The default policy is `reject`; existing ambiguity/gap errors are unchanged. Metadata comes from Node's actual runtime-reported versions; unknown ICU or tzdb versions are explicitly null. This is not independently verified rules-data identity, a historical tzdb archive, a guarantee of replay across runtime versions or browser provenance. Evidence owners retain this record and their own policy revision when needed. No persistence is added.
+
 ## Client and server functions
 
 **Public source exports:** each entry point exports exactly the following.
 
 | Entry point | Values | Types |
 |---|---|---|
-| `@nuxt-layers/clock/core` | `createClock`, `ClockError`, `isValidTimeZone`, `timeZones`, every operation in the table below as a pure function, and `now`, `today`, `parseInterchange` bound to the system clock | Every type listed below, including `ClockErrorCode` |
-| `@nuxt-layers/clock/server` | `useServerClock(overrides?, provider?)`, `createClock`, `ClockError`, `isValidTimeZone`, `timeZones` | `ClockSettings`, `ClockPort`, `ClockErrorCode` |
+| `@nuxt-layers/clock/core` | `createClock`, `createRequiredClock`, `ClockError`, `isValidTimeZone`, `timeZones`, every operation in the table below as a pure function, and `now`, `today`, `parseInterchange` bound to the system clock | Every type listed below, including `ClockErrorCode` |
+| `@nuxt-layers/clock/server` | `useServerClock(overrides?, provider?)`, `useRequiredServerClock(provider, overrides?)`, `serverTimeRuleProvenance`, `resolveServerLocalWithProvenance`, `createClock`, `ClockError`, `isValidTimeZone`, `timeZones` | `ClockSettings`, `ClockPort`, `ClockErrorCode` |
 | Nuxt auto-import | `useClock(overrides?, provider?)` for Vue/SSR | — |
 
 `ClockError` is the same class from both entry points, so `error instanceof ClockError` holds whichever entry point created the clock (as long as the host resolves one copy of the package). Import it rather than matching on `code` prefixes:
