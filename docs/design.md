@@ -47,6 +47,8 @@ No dependency on another ecosystem capability is required. The host may supply l
 
 The Nuxt host composition must fit ADR-0012's 50-line budget, including configuration; CI enforces it. The minimal host exercises client and server use, and mocks resolved preferences instead of installing Configuration.
 
+The additive 1.1 contract adds explicit provider-required composition and Node-reported temporal rule provenance. `createRequiredClock` / `useRequiredServerClock` refuse absent providers; they do not establish source trust. `resolveServerLocalWithProvenance` retains the original local intent, disambiguation, result and runtime-reported rule versions without claiming historical replay. Infrastructure and Observability retain source selection, synchronisation and quality evidence; the protected domain operation enforces its assurance policy. The host resolves Configuration/Profile display preferences; no direct dependency or NTP client is added.
+
 ## Acceptance criteria
 
 - Strict round trips for every canonical temporal kind and documented precision.
