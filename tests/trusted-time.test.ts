@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { versions } from 'node:process'
 import { ClockError, createClock, createRequiredClock, parse } from '../shared/core'
 import { resolveServerLocalWithProvenance, serverTimeRuleProvenance } from '../server/provenance'
 
@@ -41,6 +40,7 @@ describe('explicit trusted host provider', () => {
 
 describe('server rule provenance', () => {
   it('reports actual runtime metadata without fabricating missing versions', () => {
+    const versions = (globalThis as typeof globalThis & { process: { versions: Record<string, string | undefined> } }).process.versions
     expect(serverTimeRuleProvenance()).toEqual({
       runtime: 'node',
       nodeVersion: versions.node,
