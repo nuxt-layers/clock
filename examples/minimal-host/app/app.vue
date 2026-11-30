@@ -2,6 +2,7 @@
 import { mockConfigurationAnswer } from '#shared/mock-configuration'
 
 // Mocked resolved viewer settings: identical for the initial SSR and hydration.
+const showDiagnostics = ref(false)
 const preferences = mockConfigurationAnswer()
 const clock = useClock({
   locale: preferences.locale,
@@ -46,5 +47,7 @@ const probe = JSON.stringify({
     <h1>Clock consumer</h1>
     <time :datetime="restored.value">{{ formattedDate }}</time>
     <pre data-runtime-probe>{{ probe }}</pre>
+    <button type="button" @click="showDiagnostics = !showDiagnostics">{{ showDiagnostics ? 'Hide Clock diagnostics' : 'Show Clock diagnostics' }}</button>
+    <ClockDiagnostics v-if="showDiagnostics" endpoint="/api/clock-diagnostics" />
   </main>
 </template>
