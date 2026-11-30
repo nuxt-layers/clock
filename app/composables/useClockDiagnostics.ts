@@ -1,7 +1,7 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useFetch } from '#imports'
 import { createClock, ClockError } from '../../shared/core'
-import type { ClockDiagnosticPreferences, ClockDiagnosticSample } from '../../shared/diagnostics'
+import { formatDiagnosticSample, type ClockDiagnosticPreferences, type ClockDiagnosticSample } from '../../shared/diagnostics'
 
 export function diagnosticResult(operation: () => string | number) {
   try { return { value: String(operation()), error: false } }
@@ -24,13 +24,11 @@ export function useClockDiagnostics(endpoint: string) {
   }, { immediate: true })
   const resetPreferences = () => {
     if (data.value) preferences.value = { ...data.value.preferences }
+    zoneSearch.value = ''
   }
   const preview = computed(() => diagnosticResult(() => {
     if (!data.value || !preferences.value) return 'Waiting for server sample'
-    const clock = createClock(preferences.value)
-    const zoned = clock.toZone(data.value.instant, preferences.value.timeZone)
-    const local = zoned.replace(/[+-][0-9]{2}:[0-9]{2}\\[.*\\]$/, '')
-    return clock.formatPattern(clock.parse('localDateTime', local), preferences.value.dateTimePattern)
+    return formatDiagnosticSample(data.value.instant, preferences.value, 'localDateTime')
   }))
   const selected = computed(() => diagnosticResult(() => {
     if (!data.value || !preferences.value) return 'Waiting for server sample'
