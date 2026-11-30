@@ -42,11 +42,13 @@ const simulation = createRequiredClock({ now: () => {
   return '2026-11-30T12:00:00Z'
 } })
 const simulatedNow = computed(() => diagnosticResult(() => simulation.now()))
-const simulatedConversion = computed(() => {
-  // Track the same simulated condition; pure operations must work in either state.
-  const clock = failed.value ? simulation : simulation
-  return diagnosticResult(() => clock.parseInterchange('rfc3339', '2026-11-30T12:00:00Z').value)
-})
+const simulatedConversion = computed(() => diagnosticResult(() => simulation.parseInterchange('rfc3339', '2026-11-30T12:00:00Z').value))
+const timePatternPreview = computed(() => diagnosticResult(() => {
+  if (!data.value || !preferences.value) return 'Waiting for server sample'
+  const clock = createClock(preferences.value)
+  const localTime = clock.toZone(data.value.instant, preferences.value.timeZone).slice(11).replace(/[+-][0-9]{2}:[0-9]{2}\[.*\]$/, '')
+  return clock.formatPattern(clock.parse('time', localTime), preferences.value.timePattern)
+}))
 const patternInput = ref('30/11/2026')
 const parsedPattern = computed(() => diagnosticResult(() => {
   if (!preferences.value) return 'Waiting for preferences'
@@ -102,6 +104,7 @@ const parsedPattern = computed(() => diagnosticResult(() => {
           <label class="clock-wide">Date and time pattern<input v-model="preferences.dateTimePattern" maxlength="128"></label>
         </div>
         <div class="clock-result" role="status"><span>Formatted result</span><strong :class="{ 'clock-error': preview.error }">{{ preview.value }}</strong></div>
+        <p>Time pattern result: <output :class="{ 'clock-error': timePatternPreview.error }">{{ timePatternPreview.value }}</output></p>
         <label>Parse a date with the selected pattern<input v-model="patternInput" maxlength="256"></label>
         <output class="clock-output" :class="{ 'clock-error': parsedPattern.error }">{{ parsedPattern.value }}</output>
       </section>
