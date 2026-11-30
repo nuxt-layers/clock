@@ -251,6 +251,15 @@ export function createClock(settings: ClockSettings = {}, provider: ClockPort = 
     format: (v: Value, opts: DisplayOptions = {}) => format(v, { locale, hourCycle, ...opts, timeZone: opts.timeZone ?? timeZone }),
   })
 }
+/**
+ * Explicit provider-required composition. A provider is supplied by the trusted
+ * server host; its presence does not certify UTC synchronisation or quality.
+ * Never use the implicit system-clock fallback in this mode.
+ */
+export function createRequiredClock(provider: ClockPort | null | undefined, settings: ClockSettings = {}) {
+  if (!provider || typeof provider.now !== 'function') return fail('CLOCK_INVALID_CONFIG')
+  return createClock(settings, provider)
+}
 const systemClock = createClock()
 export const now = systemClock.now
 export const today = systemClock.today
