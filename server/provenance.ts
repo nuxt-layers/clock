@@ -1,11 +1,17 @@
-import { versions } from 'node:process'
-import { resolveLocal, toInstant, type Disambiguation, type LocalDateTime } from '../shared/core'
+import { ClockError, resolveLocal, toInstant, type Disambiguation, type LocalDateTime } from '../shared/core'
 
 /**
  * Runtime-reported metadata, not an attestation of the exact rules used by
  * every runtime implementation, nor an archive of historical rule data.
  */
 export function serverTimeRuleProvenance() {
+  // The portable core's TypeScript project intentionally does not load Node
+  // ambient types. Read the supported server runtime's actual public metadata
+  // through its minimal structural shape instead of adding a dependency.
+  const versions = (globalThis as typeof globalThis & {
+    process?: { versions?: { node?: string; v8?: string; icu?: string; tz?: string } }
+  }).process?.versions
+  if (!versions?.node || !versions.v8) throw new ClockError('CLOCK_UNSUPPORTED_OPERATION')
   return Object.freeze({
     runtime: 'node' as const,
     nodeVersion: versions.node,
