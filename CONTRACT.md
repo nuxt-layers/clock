@@ -27,7 +27,7 @@ The host need not write adapters or register HTTP endpoints for the capability. 
 
 The Nuxt layer remains headless by default. A host may explicitly mount its auto-imported `<ClockDiagnostics endpoint="/api/clock-diagnostics" />` component in an authorised developer/diagnostic page. No routes, navigation, preference storage or operational synchronisation controls are registered by Clock.
 
-The host owns the Nitro GET route, authorisation and viewer-scoped Configuration resolution. From that handler import `readClockDiagnosticSample` from `@nuxt-layers/clock/diagnostics-server`, return its result with `Cache-Control: no-store`, and pass authorised presentation preferences and, when appropriate, the injected server provider. An explicitly missing/failing provider is rejected, not replaced. Without a provider, the sample is labelled server system clock, not verified. The optional entry point exports the sample/preferences types and helper only; existing core and server entry points are unchanged. See the local minimal host for an example. The component refreshes server data after hydration, shows browser comparison separately, and keeps preview changes and failure simulations local. It does not certify source quality or edit Configuration. The host controls appearance and access.
+The host owns the Nitro GET route, authorisation and viewer-scoped Configuration resolution. From that handler import `readClockDiagnosticSample` from `@nuxt-layers/clock/diagnostics-server`, return its result with `Cache-Control: no-store`, and pass authorised presentation preferences and, when appropriate, the injected server provider. An explicitly missing/failing provider is rejected, not replaced. Without a provider, the sample is labelled server system clock, not verified. The optional entry point exports the sample/preferences types and helper only; existing core and server entry points are unchanged. See the local minimal host for an example. The component refreshes server data after hydration, shows browser comparison separately, and keeps preview changes and failure simulations local. It does not certify source quality or edit Configuration. The host controls access and selects the effective appearance through Theme Manager. To render the optional diagnostics, compose `@nuxt-layers/theme-manager` and register Clock’s sources with `@import '@nuxt-layers/clock/tailwind.css';` in the host’s Tailwind entry using the public Theme Manager vocabulary. Clock declares no runtime Theme Manager dependency and its headless API remains independent. The owning Clock component uses semantic utilities for colour, typography, spacing, radius, borders, focus and responsive layout; no private theme variables or mode-specific styles.
 
 ## Settings
 
@@ -335,7 +335,7 @@ None. Formatting and arithmetic are available without authentication. The server
 
 ## Screens
 
-None. No pages, visual clock, date picker, components or theme dependencies are provided.
+No pages, standalone visual clock or date picker are provided. The optional artefact-owned `ClockDiagnostics` component is documented above; headless consumers need no theme dependency.
 
 ## Headless surface
 

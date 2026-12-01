@@ -1,0 +1,3 @@
+@reference '@nuxt-layers/theme-manager/presentation.css';
+@import '@nuxt-layers/clock/tailwind.css';
+@tailwind utilities;

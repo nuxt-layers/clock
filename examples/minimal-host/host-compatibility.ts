@@ -2,6 +2,8 @@ import { defineNuxtConfig } from 'nuxt/config'
 
 // Generic host tooling: translate the legacy CSS option before Vite resolves it.
 export default defineNuxtConfig({
+  css: ['~/assets/css/clock-presentation.css'],
+  nitro: { esbuild: { options: { target: 'es2022' } } },
   vite: {
     plugins: [{
       name: 'test-host-css-sourcemap-compatibility',

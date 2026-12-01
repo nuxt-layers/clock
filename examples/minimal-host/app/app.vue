@@ -43,11 +43,11 @@ const probe = JSON.stringify({
 </script>
 
 <template>
-  <main>
-    <h1>Clock consumer</h1>
+  <main class="min-h-screen bg-fill-floor-default p-step-md text-pen-floor-default font-sans">
+    <h1 class="text-title font-bold">Clock consumer</h1>
     <time :datetime="restored.value">{{ formattedDate }}</time>
-    <pre data-runtime-probe>{{ probe }}</pre>
-    <button type="button" @click="showDiagnostics = !showDiagnostics">{{ showDiagnostics ? 'Hide Clock diagnostics' : 'Show Clock diagnostics' }}</button>
+    <pre data-runtime-probe class="my-step-md whitespace-pre-wrap break-all text-caption">{{ probe }}</pre>
+    <button type="button" class="inline-flex items-center justify-center rounded-control border px-step-sm py-step-xs text-label font-semibold border-edge-secondary-default bg-fill-secondary-default text-pen-secondary-default hover:border-edge-secondary-hover hover:bg-fill-secondary-hover hover:text-pen-secondary-hover active:border-edge-secondary-active active:bg-fill-secondary-active active:text-pen-secondary-active disabled:border-edge-secondary-disabled disabled:bg-fill-secondary-disabled disabled:text-pen-secondary-disabled focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-floor-active" @click="showDiagnostics = !showDiagnostics">{{ showDiagnostics ? 'Hide Clock diagnostics' : 'Show Clock diagnostics' }}</button>
     <ClockDiagnostics v-if="showDiagnostics" endpoint="/api/clock-diagnostics" />
   </main>
 </template>
