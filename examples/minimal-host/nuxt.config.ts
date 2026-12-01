@@ -1,6 +1,8 @@
 import { defineNuxtConfig } from 'nuxt/config'
+import hostCompatibility from './host-compatibility'
 
 export default defineNuxtConfig({
+  ...hostCompatibility,
   extends: ['@nuxt-layers/clock'],
   runtimeConfig: {
     public: {

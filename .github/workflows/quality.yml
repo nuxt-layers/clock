@@ -14,15 +14,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Supported runtimes: the minimum in package.json engines, and the latest Node 26.
-        node: ['26.13.0', '26']
+        # Preserve the supported minimum for the core; the host uses the exact development baseline.
+        profile: [minimum, canonical]
     steps:
       - name: Check out candidate source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.profile == 'minimum' && '26.13.0' || '' }}
+          node-version-file: ${{ matrix.profile == 'canonical' && '.node-version' || '' }}
           package-manager-cache: false
       - name: Install Clock from its lockfile
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm install --frozen-lockfile
@@ -31,14 +32,19 @@ jobs:
       - name: Typecheck Clock core
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm typecheck
       - name: Enforce host composition budget
+        if: matrix.profile == 'canonical'
         run: node scripts/check-composition.mjs
       - name: Install local minimal host from its lockfile
+        if: matrix.profile == 'canonical'
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm --dir examples/minimal-host install --frozen-lockfile
       - name: Test Nuxt SSR and Nitro
+        if: matrix.profile == 'canonical'
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm --dir examples/minimal-host test
       - name: Build minimal host
+        if: matrix.profile == 'canonical'
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm --dir examples/minimal-host build
       - name: Typecheck minimal host
+        if: matrix.profile == 'canonical'
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm --dir examples/minimal-host typecheck
 
   browsers:
@@ -50,7 +56,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26.13.0
+          node-version-file: .node-version
           package-manager-cache: false
       - name: Install minimal host from its lockfile
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm --dir examples/minimal-host install --frozen-lockfile
@@ -73,7 +79,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26.13.0
+          node-version-file: .node-version
           package-manager-cache: false
       - name: Prepare isolated independent consumer
         shell: bash
@@ -85,7 +91,6 @@ jobs:
             const file = process.env.HOST_DIR + "/package.json"
             const manifest = JSON.parse(fs.readFileSync(file, "utf8"))
             manifest.dependencies["@nuxt-layers/clock"] = "github:nuxt-layers/clock#master"
-            manifest.packageManager = "pnpm@12.16.1"
             fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n")
           '
           rm "$HOST_DIR/pnpm-lock.yaml"
