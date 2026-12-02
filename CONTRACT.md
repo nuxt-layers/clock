@@ -29,6 +29,20 @@ The Nuxt layer remains headless by default. A host may explicitly mount its auto
 
 The host owns the Nitro GET route, authorisation and viewer-scoped Configuration resolution. From that handler import `readClockDiagnosticSample` from `@nuxt-layers/clock/diagnostics-server`, return its result with `Cache-Control: no-store`, and pass authorised presentation preferences and, when appropriate, the injected server provider. An explicitly missing/failing provider is rejected, not replaced. Without a provider, the sample is labelled server system clock, not verified. The optional entry point exports the sample/preferences types and helper only; existing core and server entry points are unchanged. See the local minimal host for an example. The component refreshes server data after hydration, shows browser comparison separately, and keeps preview changes and failure simulations local. It does not certify source quality or edit Configuration. The host controls access and selects the effective appearance through Theme Manager. To render the optional diagnostics, compose `@nuxt-layers/theme-manager` and register Clock’s sources with `@import '@nuxt-layers/clock/tailwind.css';` in the host’s Tailwind entry using the public Theme Manager vocabulary. Clock declares no runtime Theme Manager dependency and its headless API remains independent. The owning Clock component uses semantic utilities for colour, typography, spacing, radius, borders, focus and responsive layout; no private theme variables or mode-specific styles.
 
+### Error normalisation
+
+The optional `@nuxt-layers/clock/errors` entry exports
+`normaliseClockFailure(raw, context?, disclosure?, source?)` using Clock's
+versioned, source-owned Error Normalisation catalogue. Existing `ClockError`
+codes, exception semantics and core operations are unchanged. Callers explicitly
+authorise disclosure; raw messages and parameters are never projected.
+The caller may supply `source: 'provider-unavailable'` as the fourth argument
+only when it knows the required provider operation failed. The resulting
+`CLOCK_PROVIDER_UNAVAILABLE` classification is advisory and never creates a
+qualified reading or authorises fallback/retry. The diagnostics component uses
+this adapter for its real operation failures. An unknown exception remains
+unclassified.
+
 ## Settings
 
 | Setting | Default | Meaning |
