@@ -47,7 +47,7 @@ const simulation = createRequiredClock({ now: () => {
   if (failed.value) throw new Error('Simulated outage')
   return '2026-11-30T12:00:00Z'
 } })
-const simulatedNow = computed(() => diagnosticResult(() => simulation.now()))
+const simulatedNow = computed(() => diagnosticResult(() => simulation.now(), 'provider-unavailable'))
 const simulatedConversion = computed(() => diagnosticResult(() => simulation.parseInterchange('rfc3339', '2026-11-30T12:00:00Z').value))
 const timePatternPreview = computed(() => diagnosticResult(() => {
   if (!data.value || !preferences.value) return 'Waiting for server sample'
