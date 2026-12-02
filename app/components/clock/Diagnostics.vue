@@ -7,13 +7,18 @@ import { diagnosticResult, useClockDiagnostics } from '../../composables/useCloc
 const props = defineProps<{ endpoint: string }>()
 const { data, status, error, refresh, browserInstant, preferences, zoneSearch, zones, resetPreferences, preview, selected, delta } = useClockDiagnostics(props.endpoint)
 const core = createClock()
-const local = ref('2026-10-25T01:30:00')
+const local = ref('2026-10-25T03:30:00')
 const dstZone = ref('Europe/London')
 const policy = ref<Disambiguation>('reject')
 const dst = computed(() => diagnosticResult(() => {
   const zoned = core.resolveLocal(local.value, dstZone.value, policy.value)
   return zoned + ' → ' + core.toInstant(zoned)
 }))
+const dstGuidance = computed(() => {
+  if (dst.value.value === 'CLOCK_AMBIGUOUS_LOCAL_TIME') return 'This local time occurs twice. Select earlier or later to choose the intended occurrence.'
+  if (dst.value.value === 'CLOCK_NONEXISTENT_LOCAL_TIME') return 'This local time does not exist because the clocks moved forward. Enter a valid time, or select earlier or later to demonstrate the adjustment.'
+  return dst.value.error ? 'Check the local date, time and time-zone identifier.' : null
+})
 const date = ref('2026-01-31')
 const amount = ref<number | string>(1)
 const dateUnit = ref<'days' | 'weeks' | 'months' | 'years'>('months')
@@ -109,11 +114,15 @@ const parsedPattern = computed(() => diagnosticResult(() => {
       </section>
       <section class="clock-panel min-w-0 space-y-step-sm rounded-panel border border-edge-base-default bg-fill-base-default p-step-md text-pen-base-default">
         <h2 class="text-heading font-semibold">Time-source assurance</h2>
-        <p class="clock-notice rounded-control border border-edge-warning-default bg-fill-warning-default p-step-sm text-pen-warning-default font-semibold">Not verified</p>
-        <p class="clock-muted text-caption">A valid server timestamp does not prove synchronisation. Infrastructure owns source assurance and recovery.</p>
+        <p v-if="!data || error" class="clock-notice rounded-control border border-edge-warning-default bg-fill-warning-default p-step-sm text-pen-warning-default font-semibold">Ordinary server sample unavailable or stale. Refresh the sample; if it remains unavailable, check the host connection.</p>
+        <p v-else class="clock-muted text-caption">The ordinary server reading is not independently assured. Infrastructure-qualified UTC is a separate reading, not an upgrade of this sample.</p>
+        <slot name="infrastructure-assurance">
+          <p class="clock-muted text-caption">No infrastructure assurance panel supplied by this host. Consult its infrastructure status before relying on qualified UTC.</p>
+        </slot>
+        <h3 class="text-lg font-semibold">Ordinary sample and runtime provenance</h3>
         <dl class="clock-facts divide-y divide-edge-base-default">
           <div class="grid grid-cols-1 gap-step-xs py-step-sm sm:grid-cols-2"><dt class="font-medium">Provider</dt><dd class="min-w-0 break-all tabular-nums">{{ data?.source ?? 'Unavailable' }}</dd></div>
-          <div class="grid grid-cols-1 gap-step-xs py-step-sm sm:grid-cols-2"><dt class="font-medium">Assurance</dt><dd class="min-w-0 break-all tabular-nums">{{ data?.assurance ?? 'Unavailable' }}</dd></div>
+          <div class="grid grid-cols-1 gap-step-xs py-step-sm sm:grid-cols-2"><dt class="font-medium">Sample assurance</dt><dd class="min-w-0 break-all tabular-nums">{{ data?.assurance ?? 'Unavailable' }}</dd></div>
           <div class="grid grid-cols-1 gap-step-xs py-step-sm sm:grid-cols-2"><dt class="font-medium">Node</dt><dd class="min-w-0 break-all tabular-nums">{{ data?.rules.nodeVersion ?? 'Unknown' }}</dd></div>
           <div class="grid grid-cols-1 gap-step-xs py-step-sm sm:grid-cols-2"><dt class="font-medium">V8</dt><dd class="min-w-0 break-all tabular-nums">{{ data?.rules.v8Version ?? 'Unknown' }}</dd></div>
           <div class="grid grid-cols-1 gap-step-xs py-step-sm sm:grid-cols-2"><dt class="font-medium">ICU</dt><dd class="min-w-0 break-all tabular-nums">{{ data?.rules.icuVersion ?? 'Unknown' }}</dd></div>
@@ -132,7 +141,7 @@ const parsedPattern = computed(() => diagnosticResult(() => {
         <label class="grid min-w-0 gap-step-xs text-label font-medium">DST time zone<input class="block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="dstZone" maxlength="64"></label>
         <label class="grid min-w-0 gap-step-xs text-label font-medium">Disambiguation<select aria-label="Disambiguation" class="block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="policy"><option class="bg-fill-input-default text-pen-input-default" v-for="item in ['reject','earlier','later','compatible']" :key="item">{{ item }}</option></select></label>
         <div class="clock-actions flex flex-wrap items-center gap-step-sm"><button type="button" class="clock-button inline-flex items-center justify-center rounded-control border px-step-sm py-step-xs text-label font-semibold border-edge-secondary-default bg-fill-secondary-default text-pen-secondary-default hover:border-edge-secondary-hover hover:bg-fill-secondary-hover hover:text-pen-secondary-hover active:border-edge-secondary-active active:bg-fill-secondary-active active:text-pen-secondary-active disabled:border-edge-secondary-disabled disabled:bg-fill-secondary-disabled disabled:text-pen-secondary-disabled focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" @click="local = '2026-10-25T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Autumn overlap</button><button type="button" class="clock-button inline-flex items-center justify-center rounded-control border px-step-sm py-step-xs text-label font-semibold border-edge-secondary-default bg-fill-secondary-default text-pen-secondary-default hover:border-edge-secondary-hover hover:bg-fill-secondary-hover hover:text-pen-secondary-hover active:border-edge-secondary-active active:bg-fill-secondary-active active:text-pen-secondary-active disabled:border-edge-secondary-disabled disabled:bg-fill-secondary-disabled disabled:text-pen-secondary-disabled focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" @click="local = '2026-03-29T01:30:00'; dstZone = 'Europe/London'; policy = 'reject'">Spring gap</button></div>
-        <output class="clock-output block break-all rounded-control border p-step-sm text-body tabular-nums" :class="dst.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ dst.value }}</output>
+        <output class="clock-output block break-all rounded-control border p-step-sm text-body tabular-nums" :class="dst.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'"><span v-if="dstGuidance" class="block">{{ dstGuidance }}</span><span :class="dstGuidance ? 'block text-caption' : ''">{{ dst.value }}</span></output>
       </section>
       <section class="clock-panel min-w-0 space-y-step-sm rounded-panel border border-edge-base-default bg-fill-base-default p-step-md text-pen-base-default">
         <h3 class="text-lg font-semibold">Calendar and elapsed arithmetic</h3>
