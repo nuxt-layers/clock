@@ -6,6 +6,8 @@
 
 ## Install
 
+Declare `@nuxt-layers/error-normalisation` directly in the consuming host's dependencies using the accepted Git commit (currently `github:nuxt-layers/error-normalisation#313246a8dad9ebba384c5ff720d88ffff6e4ce49`, package version `0.1.0`). It is a required peer of this artefact, not an implicit transitive Git dependency. Standalone development uses the same pinned dev dependency. Keep pnpm's `blockExoticSubdeps` and frozen-lockfile checks enabled.
+
 Package: `@nuxt-layers/clock` (Git-backed dependency resolving the latest accepted `master` during development; commit resolution recorded in the host lockfile). Nuxt 4.6+ is required. Hosts that typecheck need TypeScript 6 or later, whose `ESNext` library includes the `Temporal` types; Nuxt's generated `tsconfig` already includes `ESNext`. TypeScript 7 cannot yet run `nuxt typecheck` or `vue-tsc`. Supported runtimes are Node.js 26.13 or later on the server (CI tests 26.13.0 and the latest 26.x), and current Chromium, Firefox and WebKit in the browser; CI tests each. Results do not depend on the browser's own time zone or locale. Clock uses the runtime's native `Temporal`; on a runtime without it, importing Clock throws an `Error` naming the supported runtimes. This is the one failure that is not a `ClockError`, because it happens before any operation can run. The accepted `master` is the current development integration target.
 
 Host Nuxt configuration (the package root is the layer entry):
