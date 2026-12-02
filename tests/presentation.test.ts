@@ -15,6 +15,17 @@ describe('Clock presentation ownership', () => {
     expect(template).toContain('bg-fill-warning-default')
   })
 
+  it('keeps host assurance separate from ordinary time and explains deliberate DST rejection', () => {
+    expect(template).toContain('name="infrastructure-assurance"')
+    expect(template).toContain('Ordinary sample and runtime provenance')
+    expect(template).not.toContain('>Not verified</p>')
+    expect(component).toContain("ref('2026-10-25T03:30:00')")
+    expect(component).toContain('This local time occurs twice.')
+    expect(component).toContain('This local time does not exist')
+    expect(template).toContain('Autumn overlap')
+    expect(template).toContain('Spring gap')
+  })
+
   it('publishes its own presentation source registration without defining another theme', () => {
     const css = readFileSync(new URL('../tailwind.css', import.meta.url), 'utf8')
     expect(css).toContain('@source "./app/components"')
