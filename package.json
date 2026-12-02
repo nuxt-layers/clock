@@ -14,7 +14,8 @@
     "./core": "./shared/core.ts",
     "./server": "./server/index.ts",
     "./diagnostics-server": "./server/diagnostics.ts",
-    "./tailwind.css": "./tailwind.css"
+    "./tailwind.css": "./tailwind.css",
+    "./errors": "./shared/error-normalisation.ts"
   },
   "scripts": {
     "test": "vitest run --dir tests",
@@ -32,5 +33,8 @@
   },
   "peerDependencies": {
     "nuxt": "^4.6.0"
+  },
+  "dependencies": {
+    "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#313246a8dad9ebba384c5ff720d88ffff6e4ce49"
   }
 }
