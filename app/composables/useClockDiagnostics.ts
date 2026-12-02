@@ -1,11 +1,15 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useFetch } from '#imports'
-import { createClock, ClockError } from '../../shared/core'
+import { createClock } from '../../shared/core'
+import { normaliseClockFailure } from '../../shared/error-normalisation'
 import { formatDiagnosticSample, type ClockDiagnosticPreferences, type ClockDiagnosticSample } from '../../shared/diagnostics'
 
-export function diagnosticResult(operation: () => string | number) {
+export function diagnosticResult(operation: () => string | number, source?: 'provider-unavailable') {
   try { return { value: String(operation()), error: false } }
-  catch (error) { return { value: error instanceof ClockError ? error.code : 'Unavailable', error: true } }
+  catch (error) {
+    const result = normaliseClockFailure(error, { outcome: 'unknown' }, { publicCode: true }, source)
+    return { value: result.resolution === 'recognised' ? result.public.code : 'Unavailable', error: true }
+  }
 }
 
 /** Client polling never substitutes browser time for a failed server reading. */

@@ -6,6 +6,8 @@
 
 ## Install
 
+Declare `@nuxt-layers/error-normalisation` directly in the consuming host's dependencies using the accepted Git commit (currently `github:nuxt-layers/error-normalisation#313246a8dad9ebba384c5ff720d88ffff6e4ce49`, package version `0.1.0`). It is a required peer of this artefact, not an implicit transitive Git dependency. Standalone development uses the same pinned dev dependency. Keep pnpm's `blockExoticSubdeps` and frozen-lockfile checks enabled.
+
 Package: `@nuxt-layers/clock` (Git-backed dependency resolving the latest accepted `master` during development; commit resolution recorded in the host lockfile). Nuxt 4.6+ is required. Hosts that typecheck need TypeScript 6 or later, whose `ESNext` library includes the `Temporal` types; Nuxt's generated `tsconfig` already includes `ESNext`. TypeScript 7 cannot yet run `nuxt typecheck` or `vue-tsc`. Supported runtimes are Node.js 26.13 or later on the server (CI tests 26.13.0 and the latest 26.x), and current Chromium, Firefox and WebKit in the browser; CI tests each. Results do not depend on the browser's own time zone or locale. Clock uses the runtime's native `Temporal`; on a runtime without it, importing Clock throws an `Error` naming the supported runtimes. This is the one failure that is not a `ClockError`, because it happens before any operation can run. The accepted `master` is the current development integration target.
 
 Host Nuxt configuration (the package root is the layer entry):
@@ -28,6 +30,20 @@ The host need not write adapters or register HTTP endpoints for the capability. 
 The Nuxt layer remains headless by default. A host may explicitly mount its auto-imported `<ClockDiagnostics endpoint="/api/clock-diagnostics" />` component in an authorised developer/diagnostic page. No routes, navigation, preference storage or operational synchronisation controls are registered by Clock.
 
 The host owns the Nitro GET route, authorisation and viewer-scoped Configuration resolution. From that handler import `readClockDiagnosticSample` from `@nuxt-layers/clock/diagnostics-server`, return its result with `Cache-Control: no-store`, and pass authorised presentation preferences and, when appropriate, the injected server provider. An explicitly missing/failing provider is rejected, not replaced. Without a provider, the sample is labelled server system clock, not verified. The optional entry point exports the sample/preferences types and helper only; existing core and server entry points are unchanged. See the local minimal host for an example. The component refreshes server data after hydration, shows browser comparison separately, and keeps preview changes and failure simulations local. It does not certify source quality or edit Configuration. The host controls access and selects the effective appearance through Theme Manager. To render the optional diagnostics, compose `@nuxt-layers/theme-manager` and register Clock’s sources with `@import '@nuxt-layers/clock/tailwind.css';` in the host’s Tailwind entry using the public Theme Manager vocabulary. Clock declares no runtime Theme Manager dependency and its headless API remains independent. The owning Clock component uses semantic utilities for colour, typography, spacing, radius, borders, focus and responsive layout; no private theme variables or mode-specific styles.
+
+### Error normalisation
+
+The optional `@nuxt-layers/clock/errors` entry exports
+`normaliseClockFailure(raw, context?, disclosure?, source?)` using Clock's
+versioned, source-owned Error Normalisation catalogue. Existing `ClockError`
+codes, exception semantics and core operations are unchanged. Callers explicitly
+authorise disclosure; raw messages and parameters are never projected.
+The caller may supply `source: 'provider-unavailable'` as the fourth argument
+only when it knows the required provider operation failed. The resulting
+`CLOCK_PROVIDER_UNAVAILABLE` classification is advisory and never creates a
+qualified reading or authorises fallback/retry. The diagnostics component uses
+this adapter for its real operation failures. An unknown exception remains
+unclassified.
 
 ## Settings
 
