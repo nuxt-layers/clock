@@ -73,7 +73,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
 </script>
 
 <template>
-  <UiSurface as="section" :bordered="false" class="clock-diagnostics @container/clock gap-step-md" aria-label="Clock diagnostics">
+  <UiSurface as="section" :bordered="false" class="clock-diagnostics @container/clock grid grid-cols-[minmax(0,1fr)] min-w-0 max-w-full gap-step-md" aria-label="Clock diagnostics">
     <header class="clock-heading flex flex-wrap items-center justify-between gap-step-md">
       <div>
         <h1 class="text-title font-bold wrap-anywhere">Clock verification</h1>
@@ -92,12 +92,12 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
       </ul>
     </nav>
     <UiWorkspace>
-      <div class="clock-content gap-step-md">
+      <div class="clock-content grid grid-cols-[minmax(0,1fr)] min-w-0 max-w-full gap-step-md">
         <slot name="toolbar" />
         <UiAlert v-if="error" tone="error" class="clock-alert" title="Server sample unavailable">Any previous values are stale; browser time is not a substitute.</UiAlert>
         <UiAlert v-else-if="!data" tone="info">Waiting for the host’s server sample…</UiAlert>
         <p class="text-body text-pen-muted-default wrap-anywhere">Inspect server time, presentation preferences and deterministic temporal operations.</p>
-    <div id="clock-overview" class="clock-grid clock-time-grid min-w-0 gap-step-md">
+    <div id="clock-overview" class="clock-grid clock-time-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-stretch min-w-0 gap-step-md">
       <UiSurface class="clock-panel min-w-0 space-y-step-sm">
         <h2 class="text-heading font-semibold">Server UTC</h2>
         <UiBadge :tone="sampleState === 'stale' ? 'warning' : sampleState === 'unavailable' ? 'error' : 'info'">{{ sampleState === 'observed' ? 'Ordinary · not verified' : sampleState === 'stale' ? 'Stale sample' : sampleState === 'unavailable' ? 'Unavailable' : 'Checking' }}</UiBadge>
@@ -121,18 +121,18 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
       </UiSurface>
     </div>
 
-    <div class="clock-grid clock-main-grid min-w-0 gap-step-md">
+    <div class="clock-grid clock-main-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start min-w-0 gap-step-md">
       <UiSurface id="clock-preferences" class="clock-panel min-w-0 space-y-step-sm">
         <div class="clock-section-heading flex flex-wrap items-center justify-between gap-step-sm"><h2 class="text-heading font-semibold">Presentation preferences</h2><UiButton variant="secondary" touch-target class="clock-button" :disabled="!data" @click="resetPreferences">Reset to server values</UiButton></div>
         <p class="clock-muted text-caption text-pen-muted-default">Source: {{ data?.preferenceSource ?? 'Unavailable' }}. Edits are temporary previews, not saved settings.</p>
-        <div v-if="preferences" class="clock-fields gap-step-sm">
+        <div v-if="preferences" class="clock-fields grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] min-w-0 gap-step-sm">
           <label class="grid min-w-0 gap-step-xs text-label font-medium">Locale (BCP 47)<UiInput v-model="preferences.locale" class="min-h-[44px]" maxlength="64" /></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">Search time zones<UiInput v-model="zoneSearch" class="min-h-[44px]" type="search" placeholder="e.g. Tokyo" /></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">Time zone<UiSelectMenu v-model="preferences.timeZone" aria-label="Time zone" :items="zones" class="min-h-[44px] w-full" /></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">Hour cycle<select aria-label="Hour cycle" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="preferences.hourCycle"><option class="bg-fill-input-default text-pen-input-default" v-for="cycle in ['h11','h12','h23','h24']" :key="cycle">{{ cycle }}</option></select></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">Date pattern<UiInput v-model="preferences.datePattern" class="min-h-[44px]" maxlength="128" /></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">Time pattern<UiInput v-model="preferences.timePattern" class="min-h-[44px]" maxlength="128" /></label>
-          <label class="clock-wide grid min-w-0 gap-step-xs text-label font-medium">Date and time pattern<UiInput v-model="preferences.dateTimePattern" class="min-h-[44px]" maxlength="128" /></label>
+          <label class="clock-wide col-span-full grid min-w-0 gap-step-xs text-label font-medium">Date and time pattern<UiInput v-model="preferences.dateTimePattern" class="min-h-[44px]" maxlength="128" /></label>
         </div>
         <div class="clock-result grid gap-step-xs rounded-control border border-edge-base-default bg-fill-base-default p-step-sm text-pen-base-default tabular-nums" role="status"><span class="text-caption">Formatted result</span><strong class="wrap-anywhere rounded-control border p-step-xs text-xl" :class="preview.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ error ? 'No current server reading' : preview.value }}</strong></div>
         <p>Time pattern result: <output class="wrap-anywhere rounded-control border px-step-xs" :class="timePatternPreview.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ error ? 'No current server reading' : timePatternPreview.value }}</output></p>
@@ -160,7 +160,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
     </div>
 
     <h2 id="clock-facilities" class="clock-tools-heading text-heading font-semibold">Verification facilities</h2>
-    <div class="clock-grid clock-main-grid min-w-0 gap-step-md">
+    <div class="clock-grid clock-main-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start min-w-0 gap-step-md">
       <UiSurface class="clock-panel min-w-0 space-y-step-sm">
         <h3 class="text-heading font-semibold">Daylight-saving transitions</h3>
         <p class="clock-muted text-caption text-pen-muted-default">Resolve a civil time using an explicit ambiguity policy.</p>
@@ -173,7 +173,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
       <UiSurface class="clock-panel min-w-0 space-y-step-sm">
         <h3 class="text-heading font-semibold">Calendar and elapsed arithmetic</h3>
         <label class="grid min-w-0 gap-step-xs text-label font-medium">Calendar date<UiInput v-model="date" class="min-h-[44px]" maxlength="10" /></label>
-        <div class="clock-fields gap-step-sm"><label class="grid min-w-0 gap-step-xs text-label font-medium">Amount<input class="block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model.number="amount" type="number" step="1"></label><label class="grid min-w-0 gap-step-xs text-label font-medium">Calendar unit<select aria-label="Calendar unit" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="dateUnit"><option class="bg-fill-input-default text-pen-input-default" v-for="unit in ['days','weeks','months','years']" :key="unit">{{ unit }}</option></select></label></div>
+        <div class="clock-fields grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] min-w-0 gap-step-sm"><label class="grid min-w-0 gap-step-xs text-label font-medium">Amount<input class="block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model.number="amount" type="number" step="1"></label><label class="grid min-w-0 gap-step-xs text-label font-medium">Calendar unit<select aria-label="Calendar unit" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="dateUnit"><option class="bg-fill-input-default text-pen-input-default" v-for="unit in ['days','weeks','months','years']" :key="unit">{{ unit }}</option></select></label></div>
         <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="calendar.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ calendar.value }}</output>
         <label class="grid min-w-0 gap-step-xs text-label font-medium">Start instant<UiInput v-model="from" class="min-h-[44px]" maxlength="40" /></label><label class="grid min-w-0 gap-step-xs text-label font-medium">End instant<UiInput v-model="to" class="min-h-[44px]" maxlength="40" /></label>
         <label class="grid min-w-0 gap-step-xs text-label font-medium">Elapsed unit<select aria-label="Elapsed unit" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="elapsedUnit"><option class="bg-fill-input-default text-pen-input-default" v-for="unit in ['hours','minutes','seconds','milliseconds']" :key="unit">{{ unit }}</option></select></label>
