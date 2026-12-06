@@ -109,3 +109,30 @@ jobs:
       - name: Typecheck independent consumer
         working-directory: ${{ env.HOST_DIR }}
         run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm typecheck
+
+  # Stable required check for the master ruleset. Fail closed if any
+  # applicable dependency is failed, cancelled or unexpectedly skipped.
+  quality:
+    name: quality
+    if: ${{ always() }}
+    needs: [source-and-local-host, browsers, upstream-consumer]
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_RESULT: ${{ needs.source-and-local-host.result }}
+      BROWSER_RESULT: ${{ needs.browsers.result }}
+      UPSTREAM_RESULT: ${{ needs.upstream-consumer.result }}
+      EVENT_NAME: ${{ github.event_name }}
+      EVENT_REF: ${{ github.ref }}
+    steps:
+      - name: Enforce all applicable quality gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$SOURCE_RESULT" = success
+          test "$BROWSER_RESULT" = success
+          if [[ "$EVENT_NAME" == push && "$EVENT_REF" == refs/heads/master ]]; then
+            test "$UPSTREAM_RESULT" = success
+          else
+            test "$UPSTREAM_RESULT" = skipped
+          fi
+          echo "PASS: all applicable Clock quality gates."
