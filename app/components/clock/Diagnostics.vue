@@ -198,12 +198,3 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
     </UiWorkspace>
   </UiSurface>
 </template>
-<style scoped>
-.clock-diagnostics,.clock-content{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
-.clock-diagnostics > *,.clock-content > *,.clock-grid > *,.clock-fields > *{min-width:0;max-width:100%}
-.clock-time-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));align-items:stretch}
-.clock-main-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));align-items:start}
-.clock-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
-.clock-wide{grid-column:1/-1}
-</style>
-
