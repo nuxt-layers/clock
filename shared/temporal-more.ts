@@ -132,6 +132,8 @@ export function contains(interval: Interval, value: Value): boolean {
 export function overlaps(a: Interval, b: Interval): boolean {
   const x = bounds(a), y = bounds(b)
   if (x.kind !== y.kind) return fail('CLOCK_INCOMPATIBLE_TYPES')
+  // An empty interval holds no point, so it overlaps nothing, even inside another interval.
+  if (compare(x.start, x.end) === 0 || compare(y.start, y.end) === 0) return false
   return compare(x.start, y.end) < 0 && compare(y.start, x.end) < 0
 }
 /** The common span of two intervals, or null when they share no point. */
