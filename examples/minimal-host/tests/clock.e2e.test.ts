@@ -46,6 +46,6 @@ describe('Clock minimal host', async () => {
     try { clock.now() } catch (error) { caught = error }
     expect(caught).toBeInstanceOf(ClockError)
     expect(caught).toBeInstanceOf(ServerClockError)
-    if (caught instanceof ServerClockError) expect(caught.code).toBe('CLOCK_INVALID_INPUT')
+    if (caught instanceof ServerClockError) expect(caught.code).toBe('CLOCK_PROVIDER_UNAVAILABLE')
   })
 })

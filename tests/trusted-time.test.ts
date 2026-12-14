@@ -22,8 +22,9 @@ describe('explicit trusted host provider', () => {
     const invalid = createRequiredClock({ now: () => 'not an instant' })
     const unavailable = createRequiredClock({ now: () => { throw new Error('source unavailable') } })
     expect(() => invalid.now()).toThrowError(ClockError)
-    expect(() => unavailable.now()).toThrowError('CLOCK_INVALID_INPUT')
-    expect(() => unavailable.today()).toThrowError('CLOCK_INVALID_INPUT')
+    expect(() => invalid.now()).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
+    expect(() => unavailable.now()).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
+    expect(() => unavailable.today()).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
     expect(unavailable.parse('date', '2026-11-30')).toEqual(parse('date', '2026-11-30'))
   })
 
@@ -41,7 +42,7 @@ describe('explicit trusted host provider', () => {
     expect(() => clock.parseInterchange('httpDate', 'invalid')).toThrowError('CLOCK_INVALID_INPUT')
     expect(() => clock.parseInterchange('unsupported' as never, 0)).toThrowError('CLOCK_UNSUPPORTED_OPERATION')
     expect(reads).toBe(0)
-    expect(() => clock.parseInterchange('httpDate', 'Sunday, 06-Nov-94 08:49:37 GMT')).toThrowError('CLOCK_INVALID_INPUT')
+    expect(() => clock.parseInterchange('httpDate', 'Sunday, 06-Nov-94 08:49:37 GMT')).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
     expect(reads).toBe(1)
   })
 

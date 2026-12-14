@@ -68,23 +68,32 @@ describe('host integration boundary', () => {
 
 
 describe('public error boundary', () => {
-  it('maps thrown provider exceptions to a stable ClockError', () => {
+  it('maps thrown provider exceptions to a stable provider failure', () => {
     const clock = createClock({}, { now: () => { throw new Error('provider unavailable') } })
     try {
       clock.now()
       throw new Error('expected failure')
     } catch (error) {
       expect(error).toBeInstanceOf(ClockError)
-      expect((error as ClockError).code).toBe('CLOCK_INVALID_INPUT')
+      expect((error as ClockError).code).toBe('CLOCK_PROVIDER_UNAVAILABLE')
       expect((error as ClockError).params).toEqual({})
+      expect((error as ClockError).message).not.toContain('provider unavailable')
     }
-    expect(() => clock.today()).toThrowError('CLOCK_INVALID_INPUT')
+    expect(() => clock.today()).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
   })
 
-  it('rejects invalid provider output without exposing native parse errors', () => {
-    const clock = createClock({}, { now: () => 'tomorrow' })
-    expect(() => clock.now()).toThrowError('CLOCK_INVALID_INPUT')
-    expect(() => clock.today()).toThrowError('CLOCK_INVALID_INPUT')
+  it('treats invalid provider output as a provider failure without exposing native parse errors', () => {
+    for (const reading of ['tomorrow', '', '2026-11-05T14:30:00', undefined, 42]) {
+      const clock = createClock({}, { now: () => reading as unknown as string })
+      expect(() => clock.now()).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
+      expect(() => clock.today()).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
+    }
+  })
+
+  it('keeps invalid caller input distinct from provider failure', () => {
+    const clock = createClock({}, { now: () => { throw new Error('down') } })
+    expect(() => clock.parse('date', 'not a date')).toThrowError('CLOCK_INVALID_INPUT')
+    expect(() => clock.now()).toThrowError('CLOCK_PROVIDER_UNAVAILABLE')
   })
 
   it('validates runtime values and settings even when TypeScript was bypassed', () => {

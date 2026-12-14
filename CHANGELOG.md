@@ -2,6 +2,13 @@
 
 > **In short:** material design and contract changes, newest first.
 
+## 2026-12-14
+
+- Contract 1.2 implements the accepted Clock conceptual design (`nuxt-layers/architecture` `docs/services/clock/services-record.md`). No existing operation, export or result is removed.
+- A failing, missing or invalid provider reading now raises `CLOCK_PROVIDER_UNAVAILABLE` (previously `CLOCK_INVALID_INPUT`) from `now`, `today` and RFC 850 `parseInterchange`; `ClockErrorCode` gains that code. `normaliseClockFailure` recognises it directly; its `'provider-unavailable'` argument still works. Added `clockErrorMessageKey`.
+- Interface messages: `i18n/en-GB.json` holds every `clock.error.*` and `clock.diagnostics.*` message; `@nuxt-layers/clock/messages` resolves them with host overrides. The diagnostic workspace has no hard-coded text, takes an optional `messages` prop, and shows errors as localised messages with their public code.
+- Native help: `help/en-GB/` topics for the workspace and its four sections, marked in the workspace with `data-help-context`. Both resource sets are exported and declared under `resources` in `package.json`.
+
 ## 2026-11-09
 
 - Added `difference(a, b, unit)` (signed whole hours, minutes, seconds or milliseconds between two instants or two zoned values) and `midpoint(a, b)` (the instant halfway between two instants, to the nanosecond), on `/core` and every clock instance (nuxt-layers/clock#29).

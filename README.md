@@ -12,7 +12,7 @@
 
 - user or tenant preferences: the host resolves them (for example from Configuration) and passes them in; Clock never queries another capability;
 - persistence: it writes no databases, cookies or browser storage, so it has no storage register;
-- screens: it provides no pages, components or theme handling;
+- screens: it provides no pages or theme handling; its only component is an optional diagnostic workspace that a host mounts behind its own authorisation, with Clock's own interface messages (`i18n/`) and help (`help/`);
 - HTTP routes, events or schemas.
 
 ## Provides and requires
@@ -25,7 +25,7 @@
 ## Documents
 
 - [Consumer contract](CONTRACT.md): the complete public integration interface, settings, errors and headless surface.
-- [Design](docs/design.md): capability decisions and boundaries.
+- [Design](docs/design.md): implementation decisions; the accepted conceptual design is `docs/services/clock/services-record.md` in `nuxt-layers/architecture`.
 - [Minimal host](examples/minimal-host): a working consumer, used in acceptance tests.
 - [Changelog](CHANGELOG.md): material changes, newest first.
 - [Resources](RESOURCES.md): the governing architecture reviewed.

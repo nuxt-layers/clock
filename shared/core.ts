@@ -21,7 +21,7 @@ export type ArithmeticOptions = { disambiguation?: Disambiguation }
 export type DisplayOptions = { locale?: string; timeZone?: string; hourCycle?: 'h11' | 'h12' | 'h23' | 'h24'; dateStyle?: 'full' | 'long' | 'medium' | 'short'; timeStyle?: 'full' | 'long' | 'medium' | 'short' }
 export type ClockPort = { now(): string }
 export type ClockSettings = Pick<DisplayOptions, 'locale' | 'timeZone' | 'hourCycle'>
-export type ClockErrorCode = 'CLOCK_INVALID_CONFIG' | 'CLOCK_INVALID_PATTERN' | 'CLOCK_INVALID_INPUT' | 'CLOCK_INVALID_TIME_ZONE' | 'CLOCK_AMBIGUOUS_LOCAL_TIME' | 'CLOCK_NONEXISTENT_LOCAL_TIME' | 'CLOCK_INCOMPATIBLE_TYPES' | 'CLOCK_UNSUPPORTED_OPERATION'
+export type ClockErrorCode = 'CLOCK_INVALID_CONFIG' | 'CLOCK_INVALID_PATTERN' | 'CLOCK_INVALID_INPUT' | 'CLOCK_INVALID_TIME_ZONE' | 'CLOCK_AMBIGUOUS_LOCAL_TIME' | 'CLOCK_NONEXISTENT_LOCAL_TIME' | 'CLOCK_INCOMPATIBLE_TYPES' | 'CLOCK_UNSUPPORTED_OPERATION' | 'CLOCK_PROVIDER_UNAVAILABLE'
 
 export class ClockError extends Error {
   constructor(public readonly code: ClockErrorCode, public readonly params: Record<string, string | number> = {}) {
@@ -232,8 +232,9 @@ export function createClock(settings: ClockSettings = {}, provider: ClockPort = 
     if (!['h11', 'h12', 'h23', 'h24'].includes(hourCycle)) return fail('CLOCK_INVALID_CONFIG')
   } catch { return fail('CLOCK_INVALID_CONFIG') }
   const now = (): Instant => {
+    // A failing provider or invalid reading is a provider failure, not invalid caller input.
     try { return parse('instant', provider.now()).value }
-    catch { return fail('CLOCK_INVALID_INPUT') }
+    catch { return fail('CLOCK_PROVIDER_UNAVAILABLE') }
   }
   return Object.freeze({
     now,

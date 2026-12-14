@@ -38,7 +38,7 @@ No dependency on another ecosystem capability is required. The host may supply l
 - **Core:** side-effect-free TypeScript parser, formatter, validator and converter, with a clock-provider interface (`shared/core.ts`), and the pattern grammar (`shared/pattern.ts`). It has no package dependencies: it uses the runtime's native `Temporal`, with types from TypeScript's `esnext.temporal` library.
 - **Nuxt integration:** `runtimeConfig.public.clock` defaults, `useClock()` and SSR-stable client configuration; no global mutable per-user settings. A plugin validates the defaults when the app initialises, on server and client, so invalid settings fail before rendering or hydration.
 - **Nitro integration:** `@nuxt-layers/clock/server` exposes `useServerClock()` to Nitro request handlers, with a fresh clock instance and optional injected provider.
-- **No presentation:** consumers build their own UI or use a separate UI capability.
+- **Optional presentation:** `<ClockDiagnostics>` is an optional diagnostic workspace; the host mounts it, supplies its route and authorisation, and composes UI and Theme Manager. Its wording resolves through `shared/messages.ts` from `i18n/en-GB.json`, with host overrides applied after the source defaults; its help topics live in `help/en-GB/`, matched by `data-help-context` markers. Headless consumers never load it.
 - **No persistence:** Clock creates no storage, so no storage register is required.
 
 ## Public contract and composition
@@ -63,6 +63,8 @@ The additive 1.1 contract adds explicit provider-required composition and Node-r
 - Mocked host preferences (defaults, overrides and invalid values) render identically in SSR and after hydration.
 
 ## Interface decisions
+
+- A provider that throws or returns an invalid reading raises `CLOCK_PROVIDER_UNAVAILABLE` (contract 1.2), so callers can tell a failed time source from invalid input without classifying it themselves. Pure operations on the same instance keep working.
 
 - Canonical fractional seconds use 0–9 digits, preserving parsed precision. `now()` defaults to milliseconds.
 - Arithmetic uses distinct calendar versus elapsed-time units, with no mixed operation; calendar end-of-month overflow clamps and DST ambiguity rejects by default.

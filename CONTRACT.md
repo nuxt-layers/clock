@@ -2,7 +2,7 @@
 
 > **In short:** a single typed date/time interface for Nuxt server and browser code, with explicit temporal types, time zones and deterministic testing.
 
-**Status:** The original development consumer contract was accepted against the previous `master`; the additive 1.1 trusted-time/provenance extension requires implementation and independent acceptance. Core, Nuxt/Nitro and independent Git-backed consumption passed the Quality workflow, including frozen installs, tests, typechecks, production builds and the 50-line composition budget. This is not a formal package release.
+**Status:** Contract revision 1.2 implements the accepted Clock conceptual design (`nuxt-layers/architecture`, `docs/services/clock/services-record.md`). It adds `CLOCK_PROVIDER_UNAVAILABLE` for provider failures (previously reported as `CLOCK_INVALID_INPUT`; see *Upgrading from 1.1*), source-owned interface messages and native help for the optional diagnostic workspace. Revision 1.2 requires independent acceptance. Core, Nuxt/Nitro and independent Git-backed consumption passed the Quality workflow, including frozen installs, tests, typechecks, production builds and the 50-line composition budget. This is not a formal package release.
 
 ## Install
 
@@ -27,7 +27,7 @@ The host need not write adapters or register HTTP endpoints for the capability. 
 
 ## Optional diagnostic presentation
 
-The Nuxt layer remains headless by default. A host may explicitly mount its auto-imported `<ClockDiagnostics endpoint="/api/clock-diagnostics" />` component in an authorised developer/diagnostic page. No routes, navigation, preference storage or operational synchronisation controls are registered by Clock.
+The Nuxt layer remains headless by default. A host may explicitly mount its auto-imported `<ClockDiagnostics endpoint="/api/clock-diagnostics" />` component in an authorised developer/diagnostic page. The optional `messages` prop takes the host's translations or overrides for `clock.*` message keys (see *Help and interface messages*); without it the workspace uses Clock's `en-GB` catalogue. No routes, navigation, preference storage or operational synchronisation controls are registered by Clock.
 
 The host owns the Nitro GET route, authorisation and viewer-scoped Configuration resolution. From that handler import `readClockDiagnosticSample` from `@nuxt-layers/clock/diagnostics-server`, return its result with `Cache-Control: no-store`, and pass authorised presentation preferences and, when appropriate, the injected server provider. An explicitly missing/failing provider is rejected, not replaced. Without a provider, the sample is labelled server system clock, not verified. The optional entry point exports the sample/preferences types and helper only; existing core and server entry points are unchanged. See the local minimal host for an example. The component refreshes server data after hydration, shows browser comparison separately, and keeps preview changes and failure simulations local. It does not certify source quality or edit Configuration. The host controls access and selects the effective appearance through Theme Manager. To render the optional diagnostics, compose `@nuxt-layers/theme-manager` and `@nuxt-layers/ui` (optional peer, version 0.1.0, pinned accepted revision) and register Clock’s sources with `@import '@nuxt-layers/clock/tailwind.css';` and `@import '@nuxt-layers/ui/tailwind.css';` in the host’s Tailwind entry using the public Theme Manager vocabulary. The diagnostic workspace uses container-responsive shared UI surfaces, actions and passive status indicators. Ordinary, stale and unavailable samples are explicitly distinguished; stale samples are not displayed as current readings. Host-owned infrastructure evidence remains separate and privileged where applicable. Clock declares no runtime Theme Manager dependency and its headless API remains independent. The owning Clock component uses semantic utilities for colour, typography, spacing, radius, borders, focus and responsive layout; no private theme variables or mode-specific styles.
 
@@ -35,15 +35,35 @@ The host owns the Nitro GET route, authorisation and viewer-scoped Configuration
 
 The optional `@nuxt-layers/clock/errors` entry exports
 `normaliseClockFailure(raw, context?, disclosure?, source?)` using Clock's
-versioned, source-owned Error Normalisation catalogue. Existing `ClockError`
-codes, exception semantics and core operations are unchanged. Callers explicitly
+versioned, source-owned Error Normalisation catalogue (source `clock`, revision
+`1`), and `clockErrorMessageKey(code)`, which returns the interface message key
+for a Clock error code or `undefined` for any other value. Callers explicitly
 authorise disclosure; raw messages and parameters are never projected.
-The caller may supply `source: 'provider-unavailable'` as the fourth argument
-only when it knows the required provider operation failed. The resulting
-`CLOCK_PROVIDER_UNAVAILABLE` classification is advisory and never creates a
-qualified reading or authorises fallback/retry. The diagnostics component uses
-this adapter for its real operation failures. An unknown exception remains
-unclassified.
+A failed provider is recognised from the `ClockError` itself
+(`CLOCK_PROVIDER_UNAVAILABLE`). The optional fourth argument
+`source: 'provider-unavailable'` remains supported for a caller that knows a
+provider operation failed outside Clock. The classification is advisory and
+never creates a qualified reading or authorises fallback/retry. The diagnostics
+component uses this adapter for its real operation failures. An unknown
+exception remains unclassified.
+
+| Code | Category | Retry | Message key |
+|---|---|---|---|
+| `CLOCK_INVALID_CONFIG`, `CLOCK_INVALID_PATTERN`, `CLOCK_INVALID_INPUT`, `CLOCK_INVALID_TIME_ZONE`, `CLOCK_NONEXISTENT_LOCAL_TIME`, `CLOCK_INCOMPATIBLE_TYPES`, `CLOCK_UNSUPPORTED_OPERATION` | `invalid` | `no` | `clock.error.` + the code in lower case, e.g. `clock.error.clock_invalid_input` |
+| `CLOCK_AMBIGUOUS_LOCAL_TIME` | `conflict` | `no` | `clock.error.clock_ambiguous_local_time` |
+| `CLOCK_PROVIDER_UNAVAILABLE` | `unavailable` | `conditional` | `clock.error.provider-unavailable` |
+
+## Help and interface messages
+
+Clock owns its interface wording and help; it publishes no wording in errors or results, only codes and message keys.
+
+| Resource | Location | Export | Contents |
+|---|---|---|---|
+| Interface messages | `i18n/en-GB.json` | `@nuxt-layers/clock/i18n/en-GB.json` | Flat map of every `clock.error.*` and `clock.diagnostics.*` key to `en-GB` text. Parameters are named `{name}` placeholders. |
+| Message resolution | `shared/messages.ts` | `@nuxt-layers/clock/messages` | `clockMessages` (the frozen `en-GB` catalogue) and `createClockMessages(overrides?)`, returning `(key, params?) => string`. Overrides apply after the source defaults, only for `clock.*` keys with string values; a missing key renders as the key itself so a gap is visible. |
+| Native help | `help/<locale>/<topic>.md` | `@nuxt-layers/clock/help/*` | One Markdown topic per context: `clock.diagnostics`, `clock.diagnostics.overview`, `.preferences`, `.assurance`, `.facilities`. Front matter gives `topic`, `contexts`, `audience`, `access: protected`, `locale` and `contract`. |
+
+`package.json` declares both resource sets under `resources` (type, namespace `clock`, schema version, release, location, locales and access) for the host's resource composition. Messages are public; help is for the diagnostic workspace's authorised audience, so deliver it only behind the host's authorisation. The initial locale is `en-GB`. To add a language, the host passes its translated `clock.*` keys through the component's `messages` prop or its own i18n integration; untranslated keys fall back to `en-GB`. Each workspace section carries a `data-help-context` attribute with its context identifier, so the host's help presentation can offer the matching topic. Neither resource set requires Help or an i18n module.
 
 ## Settings
 
@@ -164,7 +184,7 @@ const clock = useRequiredServerClock(trustedProvider)
 const instant = clock.now()
 ```
 
-Portable consumers can call `createRequiredClock(provider, settings?)` from `/core`. Both variants refuse null, undefined or a missing callable `now` with `CLOCK_INVALID_CONFIG`. A provider exception or invalid reading fails with `CLOCK_INVALID_INPUT`, as for the original injected provider. Neither variant substitutes system or browser time. Pure conversions remain available on an instance whose provider subsequently fails.
+Portable consumers can call `createRequiredClock(provider, settings?)` from `/core`. Both variants refuse null, undefined or a missing callable `now` with `CLOCK_INVALID_CONFIG`. A provider exception or invalid reading fails with `CLOCK_PROVIDER_UNAVAILABLE`, as for every injected provider. Neither variant substitutes system or browser time. Pure conversions remain available on an instance whose provider subsequently fails.
 
 A valid reading is **not** proof of synchronisation. Infrastructure owns the applied UTC source, host synchronisation, recovery and assurance; Observability owns operational health history. Configuration/Profile/host own effective display preferences. Source selection is an Infrastructure policy (CFG-07 and INF-05), not a tenant preference. The host supplies the trusted provider and separate quality evidence; the protected domain operation owns its trust/freshness threshold and must fail closed for missing, stale or insufficient assurance. No NTP queries, synchronisation daemon, quality certification, monotonic interval counter or automatic fallback are provided by Clock.
 
@@ -199,7 +219,10 @@ The second function delegates to the established strict resolution and conversio
 |---|---|---|
 | `@nuxt-layers/clock/core` | `createClock`, `createRequiredClock`, `ClockError`, `isValidTimeZone`, `timeZones`, every operation in the table below as a pure function, and `now`, `today`, `parseInterchange` bound to the system clock | Every type listed below, including `ClockErrorCode` |
 | `@nuxt-layers/clock/server` | `useServerClock(overrides?, provider?)`, `useRequiredServerClock(provider, overrides?)`, `serverTimeRuleProvenance`, `resolveServerLocalWithProvenance`, `createClock`, `ClockError`, `isValidTimeZone`, `timeZones` | `ClockSettings`, `ClockPort`, `ClockErrorCode` |
-| Nuxt auto-import | `useClock(overrides?, provider?)` for Vue/SSR | — |
+| `@nuxt-layers/clock/errors` | `normaliseClockFailure`, `clockErrorMessageKey` | — |
+| `@nuxt-layers/clock/messages` | `clockMessages`, `createClockMessages` | `ClockMessages`, `ClockMessageParams` |
+| `@nuxt-layers/clock/diagnostics-server` | `readClockDiagnosticSample` | `ClockDiagnosticPreferences`, `ClockDiagnosticSample` |
+| Nuxt auto-import | `useClock(overrides?, provider?)` for Vue/SSR; `<ClockDiagnostics>` | — |
 
 `ClockError` is the same class from both entry points, so `error instanceof ClockError` holds whichever entry point created the clock (as long as the host resolves one copy of the package). Import it rather than matching on `code` prefixes:
 
@@ -258,6 +281,7 @@ type InterchangeFormat =
 type ClockErrorCode =
   | 'CLOCK_INVALID_CONFIG' | 'CLOCK_INVALID_PATTERN' | 'CLOCK_INVALID_INPUT' | 'CLOCK_INVALID_TIME_ZONE'
   | 'CLOCK_AMBIGUOUS_LOCAL_TIME' | 'CLOCK_NONEXISTENT_LOCAL_TIME' | 'CLOCK_INCOMPATIBLE_TYPES' | 'CLOCK_UNSUPPORTED_OPERATION'
+  | 'CLOCK_PROVIDER_UNAVAILABLE'
 class ClockError extends Error {
   readonly code: ClockErrorCode
   readonly params: Record<string, string | number>
@@ -339,9 +363,11 @@ const due = clock.toInstant(clock.add(
 - Precision: values keep up to nine fractional-second digits through parsing, zone conversion, arithmetic, DST resolution and `numericDate`; two values one nanosecond apart compare as different. The default system clock reads milliseconds.
 
 
-**Error contract:** failed operations throw `ClockError` with stable `code` and serialisable `params` fields; `isValid()` returns a boolean. Provider exceptions, missing provider values and invalid provider instants map to `CLOCK_INVALID_INPUT`. Invalid settings map to `CLOCK_INVALID_CONFIG`; invalid zones map to `CLOCK_INVALID_TIME_ZONE`. The supported canonical year range also applies to generated conversion and arithmetic results. Raw implementation exceptions do not cross the public API.
+**Error contract:** failed operations throw `ClockError` with stable `code` and serialisable `params` fields; `isValid()` returns a boolean. Provider exceptions, missing provider values and invalid provider instants map to `CLOCK_PROVIDER_UNAVAILABLE`, distinct from invalid caller input; the error establishes only that no reading was obtained. Invalid settings map to `CLOCK_INVALID_CONFIG`; invalid zones map to `CLOCK_INVALID_TIME_ZONE`. The supported canonical year range also applies to generated conversion and arithmetic results. Raw implementation exceptions do not cross the public API.
 
-**Error codes:** `CLOCK_INVALID_CONFIG`, `CLOCK_INVALID_PATTERN`, `CLOCK_INVALID_INPUT`, `CLOCK_INVALID_TIME_ZONE`, `CLOCK_AMBIGUOUS_LOCAL_TIME`, `CLOCK_NONEXISTENT_LOCAL_TIME`, `CLOCK_INCOMPATIBLE_TYPES`, `CLOCK_UNSUPPORTED_OPERATION`. Public errors expose code and structured parameters, never implementation exceptions or localised wording.
+**Error codes:** `CLOCK_INVALID_CONFIG`, `CLOCK_INVALID_PATTERN`, `CLOCK_INVALID_INPUT`, `CLOCK_INVALID_TIME_ZONE`, `CLOCK_AMBIGUOUS_LOCAL_TIME`, `CLOCK_NONEXISTENT_LOCAL_TIME`, `CLOCK_INCOMPATIBLE_TYPES`, `CLOCK_UNSUPPORTED_OPERATION`, `CLOCK_PROVIDER_UNAVAILABLE`.
+
+**Upgrading from 1.1:** the only behaviour change is that a failing, missing or invalid provider reading raises `CLOCK_PROVIDER_UNAVAILABLE` instead of `CLOCK_INVALID_INPUT`, from `now`, `today` and the RFC 850 form of `parseInterchange`. Code that caught `CLOCK_INVALID_INPUT` from those calls to detect a provider failure should test for `CLOCK_PROVIDER_UNAVAILABLE`; an exhaustive `switch` on `ClockErrorCode` needs the new case. Every other operation, code and result is unchanged. Public errors expose code and structured parameters, never implementation exceptions or localised wording.
 
 No built-in HTTP endpoints, events, database migrations or persistence schemas.
 
@@ -351,7 +377,7 @@ None. Formatting and arithmetic are available without authentication. The server
 
 ## Screens
 
-No pages, standalone visual clock or date picker are provided. The optional artefact-owned `ClockDiagnostics` component is documented above; headless consumers need no theme dependency.
+No pages, standalone visual clock or date picker are provided. The optional artefact-owned `ClockDiagnostics` component is documented above; its wording comes from Clock's message catalogue and its help from `help/`. Headless consumers need no theme dependency.
 
 ## Headless surface
 
