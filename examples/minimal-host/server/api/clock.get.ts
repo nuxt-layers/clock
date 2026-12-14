@@ -4,11 +4,7 @@ import { mockConfigurationAnswer } from '#shared/mock-configuration'
 
 export default defineEventHandler(() => {
   const preferences = mockConfigurationAnswer()
-  const clock = useServerClock({
-    locale: preferences.locale,
-    timeZone: preferences.timeZone,
-    hourCycle: preferences.hourCycle,
-  })
+  const clock = useServerClock(preferences)
   return {
     now: clock.now(),
     today: clock.today(),

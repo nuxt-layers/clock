@@ -17,6 +17,8 @@
 | Calendar arithmetic and elapsed durations | Notifications or task execution |
 | Injectable clock and Nuxt/Nitro access | NTP synchronisation or authoritative external time |
 | SSR-safe presentation defaults | UI components, pages or styles |
+| Durations, half-open intervals, periods and civil days | Holidays, working days or legal effect |
+| Setting declarations and the `clock.diagnostics.read` permission | Resolving settings or deciding access |
 | Explicit numeric patterns and their validation | Selecting or storing users' preferred patterns |
 
 No dependency on another ecosystem capability is required. The host may supply locale and time-zone preferences sourced from elsewhere but `clock` never queries those capabilities.
@@ -38,7 +40,9 @@ No dependency on another ecosystem capability is required. The host may supply l
 - **Core:** side-effect-free TypeScript parser, formatter, validator and converter, with a clock-provider interface (`shared/core.ts`), and the pattern grammar (`shared/pattern.ts`). It has no package dependencies: it uses the runtime's native `Temporal`, with types from TypeScript's `esnext.temporal` library.
 - **Nuxt integration:** `runtimeConfig.public.clock` defaults, `useClock()` and SSR-stable client configuration; no global mutable per-user settings. A plugin validates the defaults when the app initialises, on server and client, so invalid settings fail before rendering or hydration.
 - **Nitro integration:** `@nuxt-layers/clock/server` exposes `useServerClock()` to Nitro request handlers, with a fresh clock instance and optional injected provider.
-- **Optional presentation:** `<ClockDiagnostics>` is an optional diagnostic workspace; the host mounts it, supplies its route and authorisation, and composes UI and Theme Manager. Its wording resolves through `shared/messages.ts` from `i18n/en-GB.json`, with host overrides applied after the source defaults; its help topics live in `help/en-GB/`, matched by `data-help-context` markers. Headless consumers never load it.
+- **Core additions (1.3):** durations, intervals, calendar facts, periods, rounding, zone description and presentation live in `shared/temporal-more.ts`; the bounded formatter cache and locale resolution in `shared/intl.ts`; settings declarations and validation in `settings/declarations.json` and `shared/settings.ts`. Modules declare functions only and run nothing at import, so the import cycles with `shared/core.ts` are safe.
+- **Diagnostics route:** `integration/module.ts` registers `GET /api/clock/diagnostics` only when `clock.diagnostics.route` is true and a ports file is given; `server/diagnostics.ts` resolves the caller, decides `clock.diagnostics.read` and fails closed, with every response `no-store`.
+- **Optional presentation:** `<ClockDiagnostics>` is an optional diagnostic workspace; the host mounts it, supplies its authorisation (normally through the diagnostics route's ports), and composes UI and Theme Manager. Its wording resolves through `shared/messages.ts` from `i18n/en-GB.json`, with host overrides applied after the source defaults; its help topics live in `help/en-GB/`, matched by `data-help-context` markers. Headless consumers never load it.
 - **No persistence:** Clock creates no storage, so no storage register is required.
 
 ## Public contract and composition
@@ -64,6 +68,8 @@ The additive 1.1 contract adds explicit provider-required composition and Node-r
 
 ## Interface decisions
 
+- A computed result outside years 0001–9999 raises `CLOCK_OUT_OF_RANGE` (contract 1.3), separating a valid input with an unrepresentable result from invalid input. Durations are kept as written and never normalised; intervals are half-open so adjacent periods neither overlap nor leave gaps.
+- Formatter instances are cached, 256 at most, least recently used evicted, keyed only by locale and options.
 - A provider that throws or returns an invalid reading raises `CLOCK_PROVIDER_UNAVAILABLE` (contract 1.2), so callers can tell a failed time source from invalid input without classifying it themselves. Pure operations on the same instance keep working.
 
 - Canonical fractional seconds use 0–9 digits, preserving parsed precision. `now()` defaults to milliseconds.
@@ -84,7 +90,7 @@ Other runtimes, such as Bun, Deno and edge workers, are not supported until adde
 
 ### Native Temporal
 
-Clock uses the runtime's native `Temporal`; `shared/temporal.ts` checks that it exists before any module uses it. CI showed native `Temporal` on Node.js 26.13.0 and in Chromium 153, Firefox 155 and WebKit 26.6, so every supported runtime has it; the CI logs keep reporting it. On a runtime without it, importing Clock fails at once with an error naming the supported runtimes, rather than misbehaving later.
+Clock uses the runtime's native `Temporal` and `Intl.DurationFormat`; `shared/temporal.ts` checks that both exist before any module uses it. CI showed native `Temporal` on Node.js 26.13.0 and in Chromium 153, Firefox 155 and WebKit 26.6, so every supported runtime has it; the CI logs keep reporting it. On a runtime without it, importing Clock fails at once with an error naming the supported runtimes, rather than misbehaving later.
 
 Types come from TypeScript 6's `esnext.temporal` library, so Clock has no Temporal dependency at all. Nuxt's generated `tsconfig` files include `ESNext`, which brings these types to consumers that typecheck Clock's source. TypeScript 7 is not used: it has no JavaScript API yet, which `vue-tsc` and `nuxt typecheck` need.
 

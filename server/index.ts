@@ -1,5 +1,5 @@
 import { useRuntimeConfig } from 'nuxt/server'
-import { ClockError, createClock, createRequiredClock, isValidTimeZone, timeZones, type ClockErrorCode, type ClockPort, type ClockSettings } from '../shared/core'
+import { ClockError, createClock, createRequiredClock, isValidTimeZone, timeZones, type ClockErrorCode, type ClockPort, type ClockSettings, type Reading, type ReadingSource } from '../shared/core'
 
 /**
  * Call inside a Nitro request handler. Never caches a caller's clock,
@@ -19,5 +19,10 @@ export function useRequiredServerClock(provider: ClockPort | null | undefined, o
 
 export { serverTimeRuleProvenance, resolveServerLocalWithProvenance } from './provenance'
 
+export { createClockDiagnosticsHandler, readClockDiagnosticSample, CLOCK_DIAGNOSTICS_PERMISSION, CLOCK_DIAGNOSTICS_RESOURCE } from './diagnostics'
+export type { ClockCaller, ClockDiagnosticsPorts, ClockRequestEvent } from './diagnostics'
+export { clockPreferenceDefaults, clockSettingDeclarations, validateClockPreferences, validateClockSetting } from '../shared/settings'
+export type { ClockPreferences } from '../shared/settings'
+
 export { ClockError, createClock, isValidTimeZone, timeZones }
-export type { ClockErrorCode, ClockPort, ClockSettings }
+export type { ClockErrorCode, ClockPort, ClockSettings, Reading, ReadingSource }

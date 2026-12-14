@@ -1,15 +1,12 @@
-import { createClock, type ClockSettings, type Instant } from './core'
+import { createClock, type Instant, type ReadingSource } from './core'
+import type { ClockPreferences } from './settings'
 
 /** Host-resolved presentation values, never a preference store. */
-export type ClockDiagnosticPreferences = Required<ClockSettings> & {
-  datePattern: string
-  timePattern: string
-  dateTimePattern: string
-}
+export type ClockDiagnosticPreferences = ClockPreferences
 
 export type ClockDiagnosticSample = {
   instant: Instant
-  source: 'server-system-clock' | 'host-provider'
+  source: ReadingSource
   assurance: 'not-verified'
   preferences: ClockDiagnosticPreferences
   preferenceSource: 'host-resolved' | 'clock-defaults'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
-import { createClock, createRequiredClock, type Disambiguation, type InterchangeFormat } from '../../../shared/core'
+import { civilDay, createClock, createRequiredClock, displayCalendars, formatDuration, formatRelative, htmlDateTime, intervalLength, parseDuration, periodOf, serialiseInterval, type Disambiguation, type Duration, type InterchangeFormat, type PeriodUnit } from '../../../shared/core'
 import { formatDiagnosticSample } from '../../../shared/diagnostics'
 import { createClockMessages } from '../../../shared/messages'
 import { diagnosticResult, pending, useClockDiagnostics, type DiagnosticResult } from '../../composables/useClockDiagnostics'
@@ -9,7 +9,7 @@ import { diagnosticResult, pending, useClockDiagnostics, type DiagnosticResult }
  * `messages` optionally supplies host translations or overrides for Clock's
  * `clock.*` message keys; Clock's own `en-GB` catalogue is the fallback.
  */
-const props = defineProps<{ endpoint: string; messages?: Readonly<Record<string, string>> }>()
+const props = defineProps<{ endpoint?: string; messages?: Readonly<Record<string, string>> }>()
 const t = computed(() => createClockMessages(props.messages))
 /** Text for a diagnostic result: its value, a localised placeholder, or a localised error with its public code. */
 function show(result: DiagnosticResult) {
@@ -18,8 +18,9 @@ function show(result: DiagnosticResult) {
 }
 const label = (prefix: string, value: string | null | undefined, fallback = 'clock.diagnostics.value.unavailable') =>
   t.value(value ? `${prefix}.${value}` : fallback)
-const { data, status, error, refresh, browserInstant, preferences, zoneSearch, zones, resetPreferences, preview, selected, delta } = useClockDiagnostics(props.endpoint)
-const sampleState = computed(() => error.value ? (data.value ? 'stale' : 'unavailable') : data.value ? 'observed' : 'checking')
+const { data, status, error, noAccess, refresh, browserInstant, preferences, zoneSearch, zones, resetPreferences, preview, selected, delta, zoneDescription, nextTransition } = useClockDiagnostics(props.endpoint)
+const sampleState = computed(() => noAccess.value ? 'noAccess' : error.value ? (data.value ? 'stale' : 'unavailable') : data.value ? 'observed' : 'checking')
+const weekdays = [1, 2, 3, 4, 5, 6, 7]
 const core = createClock()
 const local = ref('2026-10-25T03:30:00')
 const dstZone = ref('Europe/London')
@@ -55,6 +56,24 @@ const protocol = computed(() => diagnosticResult(() => {
   } })
   const parsed = clock.parseInterchange(format.value, input.value)
   return parsed.value + ' → ' + clock.formatInterchange(parsed, format.value)
+}))
+const periodDate = ref('2026-03-29')
+const periodZone = ref('Europe/London')
+const periodUnit = ref<PeriodUnit>('week')
+const periodUnits: PeriodUnit[] = ['day', 'week', 'month', 'quarter', 'year']
+const day = computed(() => diagnosticResult(() => {
+  const interval = civilDay(core.parse('date', periodDate.value), periodZone.value)
+  return serialiseInterval(interval) + ' · ' + formatDuration(intervalLength(interval) as Duration, { locale: preferences.value?.locale })
+}))
+const period = computed(() => diagnosticResult(() => serialiseInterval(periodOf(core.parse('date', periodDate.value), periodUnit.value, { firstDayOfWeek: preferences.value?.firstDayOfWeek }))))
+const relative = computed(() => diagnosticResult(() => {
+  if (!data.value || error.value) return pending('clock.diagnostics.value.waitingSample')
+  return formatRelative(core.parse('date', periodDate.value), core.parse('date', data.value.instant.slice(0, 10)), { locale: preferences.value?.locale, numeric: 'auto' })
+}))
+const durationText = ref('PT90M')
+const duration = computed(() => diagnosticResult(() => {
+  const parsed = parseDuration(durationText.value)
+  return formatDuration(parsed, { locale: preferences.value?.locale }) + ' · ' + htmlDateTime(parsed)
 }))
 const failed = ref(false)
 const simulation = createRequiredClock({ now: () => {
@@ -107,13 +126,14 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
     <UiWorkspace>
       <div class="clock-content grid grid-cols-[minmax(0,1fr)] min-w-0 max-w-full gap-step-md">
         <slot name="toolbar" />
-        <UiAlert v-if="error" tone="error" class="clock-alert" :title="t('clock.diagnostics.alert.unavailable.title')">{{ t('clock.diagnostics.alert.unavailable.body') }}</UiAlert>
+        <UiAlert v-if="noAccess" tone="error" class="clock-alert" :title="t('clock.diagnostics.alert.noAccess.title')">{{ t('clock.diagnostics.alert.noAccess.body') }}</UiAlert>
+        <UiAlert v-else-if="error" tone="error" class="clock-alert" :title="t('clock.diagnostics.alert.unavailable.title')">{{ t('clock.diagnostics.alert.unavailable.body') }}</UiAlert>
         <UiAlert v-else-if="!data" tone="info">{{ t('clock.diagnostics.alert.waiting') }}</UiAlert>
         <p class="text-body text-pen-muted-default wrap-anywhere">{{ t('clock.diagnostics.intro') }}</p>
     <div id="clock-overview" data-help-context="clock.diagnostics.overview" class="clock-grid clock-time-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-stretch min-w-0 gap-step-md">
       <UiSurface class="clock-panel min-w-0 space-y-step-sm">
         <h2 class="text-heading font-semibold">{{ t('clock.diagnostics.overview.server.heading') }}</h2>
-        <UiBadge :tone="sampleState === 'stale' ? 'warning' : sampleState === 'unavailable' ? 'error' : 'info'">{{ t(`clock.diagnostics.state.${sampleState}`) }}</UiBadge>
+        <UiBadge :tone="sampleState === 'stale' ? 'warning' : sampleState === 'unavailable' || sampleState === 'noAccess' ? 'error' : 'info'">{{ t(`clock.diagnostics.state.${sampleState}`) }}</UiBadge>
         <time v-if="data && !error" class="clock-display block wrap-anywhere text-title font-semibold tabular-nums" :datetime="data.instant">{{ data.instant.slice(11, 19) }}</time>
         <p v-else class="clock-display block wrap-anywhere text-title font-semibold tabular-nums">{{ t('clock.diagnostics.value.none') }}</p>
         <p>{{ t('clock.diagnostics.value.utcDate', { date: !error && data ? data.instant.slice(0, 10) : t('clock.diagnostics.value.noReading') }) }}</p>
@@ -143,11 +163,17 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
           <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.zoneSearch') }}<UiInput v-model="zoneSearch" class="min-h-[44px]" type="search" :placeholder="t('clock.diagnostics.preferences.zoneSearchPlaceholder')" /></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.timeZone') }}<UiSelectMenu v-model="preferences.timeZone" :aria-label="t('clock.diagnostics.preferences.timeZone')" :items="zones" class="min-h-[44px] w-full" /></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.hourCycle') }}<select :aria-label="t('clock.diagnostics.preferences.hourCycle')" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="preferences.hourCycle"><option class="bg-fill-input-default text-pen-input-default" v-for="cycle in ['h11','h12','h23','h24']" :key="cycle">{{ cycle }}</option></select></label>
+          <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.firstDayOfWeek') }}<select :aria-label="t('clock.diagnostics.preferences.firstDayOfWeek')" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model.number="preferences.firstDayOfWeek"><option class="bg-fill-input-default text-pen-input-default" v-for="weekday in weekdays" :key="weekday" :value="weekday">{{ t(`clock.diagnostics.weekday.${weekday}`) }}</option></select></label>
+          <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.calendar') }}<select :aria-label="t('clock.diagnostics.preferences.calendar')" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="preferences.calendar"><option class="bg-fill-input-default text-pen-input-default" v-for="item in displayCalendars" :key="item" :value="item">{{ t(`clock.diagnostics.calendar.${item}`) }}</option></select></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.datePattern') }}<UiInput v-model="preferences.datePattern" class="min-h-[44px]" maxlength="128" /></label>
           <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.timePattern') }}<UiInput v-model="preferences.timePattern" class="min-h-[44px]" maxlength="128" /></label>
           <label class="clock-wide col-span-full grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.dateTimePattern') }}<UiInput v-model="preferences.dateTimePattern" class="min-h-[44px]" maxlength="128" /></label>
         </div>
         <div class="clock-result grid gap-step-xs rounded-control border border-edge-base-default bg-fill-base-default p-step-sm text-pen-base-default tabular-nums" role="status"><span class="text-caption">{{ t('clock.diagnostics.preferences.formatted') }}</span><strong class="wrap-anywhere rounded-control border p-step-xs text-xl" :class="preview.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ error ? t('clock.diagnostics.value.noReading') : show(preview) }}</strong></div>
+        <dl class="clock-facts divide-y divide-edge-base-default">
+          <div class="grid grid-cols-1 gap-step-xs py-step-sm @min-[36rem]/clock:grid-cols-2"><dt class="font-medium">{{ t('clock.diagnostics.preferences.zoneDescription') }}</dt><dd class="min-w-0 wrap-anywhere tabular-nums">{{ error ? t('clock.diagnostics.value.noReading') : show(zoneDescription) }}</dd></div>
+          <div class="grid grid-cols-1 gap-step-xs py-step-sm @min-[36rem]/clock:grid-cols-2"><dt class="font-medium">{{ t('clock.diagnostics.preferences.nextTransition') }}</dt><dd class="min-w-0 wrap-anywhere tabular-nums">{{ error ? t('clock.diagnostics.value.noReading') : show(nextTransition) }}</dd></div>
+        </dl>
         <p>{{ t('clock.diagnostics.preferences.timeResult') }} <output class="wrap-anywhere rounded-control border px-step-xs" :class="timePatternPreview.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ error ? t('clock.diagnostics.value.noReading') : show(timePatternPreview) }}</output></p>
         <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.preferences.parse') }}<UiInput v-model="patternInput" class="min-h-[44px]" maxlength="256" /></label>
         <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="parsedPattern.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(parsedPattern) }}</output>
@@ -191,6 +217,21 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
         <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.arithmetic.start') }}<UiInput v-model="from" class="min-h-[44px]" maxlength="40" /></label><label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.arithmetic.end') }}<UiInput v-model="to" class="min-h-[44px]" maxlength="40" /></label>
         <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.arithmetic.elapsedUnit') }}<select :aria-label="t('clock.diagnostics.arithmetic.elapsedUnit')" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="elapsedUnit"><option class="bg-fill-input-default text-pen-input-default" v-for="unit in ['hours','minutes','seconds','milliseconds']" :key="unit" :value="unit">{{ t(`clock.diagnostics.unit.${unit}`) }}</option></select></label>
         <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="elapsed.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ elapsed.error ? show(elapsed) : t('clock.diagnostics.arithmetic.elapsedResult', { value: elapsed.value, unit: t(`clock.diagnostics.unit.${elapsedUnit}`) }) }}</output>
+      </UiSurface>
+      <UiSurface class="clock-panel min-w-0 space-y-step-sm">
+        <h3 class="text-heading font-semibold">{{ t('clock.diagnostics.periods.heading') }}</h3>
+        <p class="clock-muted text-caption text-pen-muted-default">{{ t('clock.diagnostics.periods.intro') }}</p>
+        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.periods.date') }}<UiInput v-model="periodDate" class="min-h-[44px]" maxlength="10" /></label>
+        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.periods.zone') }}<UiInput v-model="periodZone" class="min-h-[44px]" maxlength="64" /></label>
+        <p class="text-caption">{{ t('clock.diagnostics.periods.civilDay') }}</p>
+        <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="day.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(day) }}</output>
+        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.periods.unit') }}<select :aria-label="t('clock.diagnostics.periods.unit')" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="periodUnit"><option class="bg-fill-input-default text-pen-input-default" v-for="unit in periodUnits" :key="unit" :value="unit">{{ t(`clock.diagnostics.period.${unit}`) }}</option></select></label>
+        <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="period.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(period) }}</output>
+        <p class="text-caption">{{ t('clock.diagnostics.periods.relative') }}</p>
+        <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="relative.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(relative) }}</output>
+        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.periods.duration') }}<UiInput v-model="durationText" class="min-h-[44px]" maxlength="64" /></label>
+        <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="duration.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(duration) }}</output>
+        <p class="clock-muted text-caption text-pen-muted-default">{{ t('clock.diagnostics.periods.note') }}</p>
       </UiSurface>
       <UiSurface class="clock-panel min-w-0 space-y-step-sm">
         <h3 class="text-heading font-semibold">{{ t('clock.diagnostics.interchange.heading') }}</h3>

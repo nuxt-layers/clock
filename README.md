@@ -6,14 +6,14 @@
 
 ## Responsibility
 
-**Owns:** canonical date/time values, strict parsing, explicit-pattern formatting and parsing, protocol date formats (RFC 3339, JWT `NumericDate`, epoch milliseconds, HTTP-date, RFC 5322 email dates, ISO 8601 basic, and X.509 `UTCTime` and `GeneralizedTime`), localisation, IANA time-zone conversion, DST resolution, calendar arithmetic and an injectable clock.
+**Owns:** canonical date/time values, durations and half-open intervals, calendar facts and periods, strict parsing, explicit-pattern formatting and parsing, protocol date formats (RFC 3339, JWT `NumericDate`, epoch milliseconds, HTTP-date, RFC 5322 email dates, ISO 8601 basic, and X.509 `UTCTime` and `GeneralizedTime`), localisation and display calendars, IANA time-zone conversion and description, DST resolution, calendar arithmetic and an injectable clock, plus its declared settings and one permission.
 
 **Does not own:**
 
 - user or tenant preferences: the host resolves them (for example from Configuration) and passes them in; Clock never queries another capability;
 - persistence: it writes no databases, cookies or browser storage, so it has no storage register;
 - screens: it provides no pages or theme handling; its only component is an optional diagnostic workspace that a host mounts behind its own authorisation, with Clock's own interface messages (`i18n/`) and help (`help/`);
-- HTTP routes, events or schemas.
+- events or schemas, and HTTP routes other than the opt-in diagnostics route, which the host protects with its own caller and access-decision ports.
 
 ## Provides and requires
 
@@ -49,4 +49,4 @@ The Quality workflow runs the same checks on every pull request, on each support
 
 ## Security and privacy
 
-Clock processes no personal data and needs no permissions, secrets or network access. Browser time can be adjusted by the user, so access, expiry and deadline decisions must use server time; see [the contract](CONTRACT.md#permissions).
+Clock processes no personal data and needs no secrets or network access. Its one permission, `clock.diagnostics.read`, protects only the optional diagnostics route; every other operation needs none. Browser time can be adjusted by the user, so access, expiry and deadline decisions must use server time; see [the contract](CONTRACT.md#permissions).

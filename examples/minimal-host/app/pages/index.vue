@@ -4,11 +4,7 @@ import { mockConfigurationAnswer } from '#shared/mock-configuration'
 // Mocked resolved viewer settings: identical for the initial SSR and hydration.
 const showDiagnostics = ref(false)
 const preferences = mockConfigurationAnswer()
-const clock = useClock({
-  locale: preferences.locale,
-  timeZone: preferences.timeZone,
-  hourCycle: preferences.hourCycle,
-})
+const clock = useClock(preferences)
 const date = clock.parse('date', '2026-11-05')
 const formattedDate = clock.formatPattern(date, preferences.datePattern)
 const restored = clock.parsePattern('date', formattedDate, preferences.datePattern)
@@ -48,6 +44,6 @@ const probe = JSON.stringify({
     <time :datetime="restored.value">{{ formattedDate }}</time>
     <pre data-runtime-probe class="my-step-md whitespace-pre-wrap break-all text-caption">{{ probe }}</pre>
     <button type="button" class="inline-flex items-center justify-center rounded-control border px-step-sm py-step-xs text-label font-semibold border-edge-secondary-default bg-fill-secondary-default text-pen-secondary-default hover:border-edge-secondary-hover hover:bg-fill-secondary-hover hover:text-pen-secondary-hover active:border-edge-secondary-active active:bg-fill-secondary-active active:text-pen-secondary-active disabled:border-edge-secondary-disabled disabled:bg-fill-secondary-disabled disabled:text-pen-secondary-disabled focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-floor-active" @click="showDiagnostics = !showDiagnostics">{{ showDiagnostics ? 'Hide Clock diagnostics' : 'Show Clock diagnostics' }}</button>
-    <ClockDiagnostics v-if="showDiagnostics" endpoint="/api/clock-diagnostics" />
+    <ClockDiagnostics v-if="showDiagnostics" />
   </main>
 </template>
