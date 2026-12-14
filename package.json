@@ -15,7 +15,10 @@
     "./server": "./server/index.ts",
     "./diagnostics-server": "./server/diagnostics.ts",
     "./tailwind.css": "./tailwind.css",
-    "./errors": "./shared/error-normalisation.ts"
+    "./errors": "./shared/error-normalisation.ts",
+    "./messages": "./shared/messages.ts",
+    "./i18n/en-GB.json": "./i18n/en-GB.json",
+    "./help/*": "./help/*"
   },
   "scripts": {
     "test": "vitest run --dir tests",
@@ -42,5 +45,29 @@
     "@nuxt-layers/ui": {
       "optional": true
     }
-  }
+  },
+  "resources": [
+    {
+      "type": "interface-messages",
+      "namespace": "clock",
+      "schemaVersion": 1,
+      "release": "contract 1.2",
+      "location": "./i18n/",
+      "locales": [
+        "en-GB"
+      ],
+      "access": "public"
+    },
+    {
+      "type": "native-help",
+      "namespace": "clock",
+      "schemaVersion": 1,
+      "release": "contract 1.2",
+      "location": "./help/",
+      "locales": [
+        "en-GB"
+      ],
+      "access": "protected"
+    }
+  ]
 }

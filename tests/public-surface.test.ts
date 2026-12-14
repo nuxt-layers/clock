@@ -17,7 +17,7 @@ describe('ClockError is importable from each public entry point', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(core.ClockError)
       expect(error).toBeInstanceOf(server.ClockError)
-      expect((error as core.ClockError).code).toBe('CLOCK_INVALID_INPUT')
+      expect((error as core.ClockError).code).toBe('CLOCK_PROVIDER_UNAVAILABLE')
       expect((error as core.ClockError).name).toBe('ClockError')
     }
   })
