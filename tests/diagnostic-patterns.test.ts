@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatDiagnosticSample, type ClockDiagnosticPreferences } from '../shared/diagnostics'
 
 const defaults: ClockDiagnosticPreferences = {
-  locale: 'en-GB', timeZone: 'UTC', hourCycle: 'h23',
+  locale: 'en-GB', timeZone: 'UTC', hourCycle: 'h23', firstDayOfWeek: 1, calendar: 'gregory',
   datePattern: 'dd/MM/yyyy', timePattern: 'HH:mm:ss', dateTimePattern: 'dd/MM/yyyy HH:mm:ss',
 }
 const sample = '2026-11-30T22:22:27.123456789Z'
