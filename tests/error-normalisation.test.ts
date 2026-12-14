@@ -4,7 +4,8 @@ import { clockErrorMessageKey, normaliseClockFailure } from '../shared/error-nor
 import { clockMessages } from '../shared/messages'
 
 const codes: ClockErrorCode[] = ['CLOCK_INVALID_CONFIG', 'CLOCK_INVALID_PATTERN', 'CLOCK_INVALID_INPUT', 'CLOCK_INVALID_TIME_ZONE',
-  'CLOCK_AMBIGUOUS_LOCAL_TIME', 'CLOCK_NONEXISTENT_LOCAL_TIME', 'CLOCK_INCOMPATIBLE_TYPES', 'CLOCK_UNSUPPORTED_OPERATION', 'CLOCK_PROVIDER_UNAVAILABLE']
+  'CLOCK_AMBIGUOUS_LOCAL_TIME', 'CLOCK_NONEXISTENT_LOCAL_TIME', 'CLOCK_INCOMPATIBLE_TYPES', 'CLOCK_UNSUPPORTED_OPERATION', 'CLOCK_OUT_OF_RANGE',
+  'CLOCK_PROVIDER_UNAVAILABLE', 'CLOCK_UNAUTHENTICATED', 'CLOCK_FORBIDDEN', 'CLOCK_AUTHORISATION_UNAVAILABLE']
 
 describe('Clock operational error normalisation', () => {
   it('retains existing ambiguity and invalid-input codes for presentation', () => {
@@ -53,5 +54,16 @@ describe('Clock operational error normalisation', () => {
     expect(clockErrorMessageKey('CLOCK_SOMETHING_ELSE')).toBeUndefined()
     expect(clockErrorMessageKey(undefined)).toBeUndefined()
     expect(clockMessages['clock.error.unknown']).toBeTruthy()
+  })
+
+  it('uses kebab-case message keys and the design categories for the 1.3 codes', () => {
+    expect(clockErrorMessageKey('CLOCK_INVALID_TIME_ZONE')).toBe('clock.error.invalid-time-zone')
+    expect(clockErrorMessageKey('CLOCK_OUT_OF_RANGE')).toBe('clock.error.out-of-range')
+    for (const [code, category, retry] of [
+      ['CLOCK_OUT_OF_RANGE', 'invalid', 'no'],
+      ['CLOCK_UNAUTHENTICATED', 'unauthenticated', 'conditional'],
+      ['CLOCK_FORBIDDEN', 'forbidden', 'no'],
+      ['CLOCK_AUTHORISATION_UNAVAILABLE', 'unavailable', 'conditional'],
+    ] as const) expect(normaliseClockFailure(new ClockError(code), {}, { publicCode: true }).public, code).toMatchObject({ code, category, retry })
   })
 })

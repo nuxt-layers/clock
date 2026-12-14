@@ -120,10 +120,11 @@ describe('temporal boundaries', () => {
     expect(isValid('date', '0001-01-01')).toBe(true)
     expect(isValid('date', '9999-12-31')).toBe(true)
     expect(isValid('date', '10000-01-01')).toBe(false)
+    // A computed result outside the range is CLOCK_OUT_OF_RANGE (contract 1.3); the input was valid.
     expect(() => add(parse('date', '9999-12-31'), { days: 1 }))
-      .toThrowError('CLOCK_INVALID_INPUT')
+      .toThrowError('CLOCK_OUT_OF_RANGE')
     expect(() => add(parse('date', '0001-01-01'), { days: -1 }))
-      .toThrowError('CLOCK_INVALID_INPUT')
+      .toThrowError('CLOCK_OUT_OF_RANGE')
   })
 
   it('distinguishes the DST overlap policies', () => {

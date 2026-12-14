@@ -48,8 +48,8 @@ describe('precision', () => {
     expect(createClock().now()).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
   })
   it('keeps generated results inside years 0001 to 9999', () => {
-    expect(() => toZone('9999-12-31T23:59:59.999999999Z', 'Pacific/Kiritimati')).toThrowError('CLOCK_INVALID_INPUT')
-    expect(() => add(parse('date', '9999-12-31'), { days: 1 })).toThrowError('CLOCK_INVALID_INPUT')
+    expect(() => toZone('9999-12-31T23:59:59.999999999Z', 'Pacific/Kiritimati')).toThrowError('CLOCK_OUT_OF_RANGE')
+    expect(() => add(parse('date', '9999-12-31'), { days: 1 })).toThrowError('CLOCK_OUT_OF_RANGE')
     expect(formatInterchange(parse('instant', '0001-01-01T00:00:00Z'), 'numericDate')).toBe(-62135596800)
   })
 })

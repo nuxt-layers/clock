@@ -2,7 +2,20 @@
 
 > **In short:** material design and contract changes, newest first.
 
-## 2026-12-14
+## 2026-12-14 (contract 1.3)
+
+- Contract 1.3 implements the accepted, enhanced Clock design (nuxt-layers/architecture#77).
+- Durations: `parseDuration`, `isValidDuration`, `serialiseDuration`, `negateDuration`, `totalDuration`, `compareDurations`; `add` accepts a duration as its amount.
+- Intervals: `parseInterval`, `isValidInterval`, `serialiseInterval`, `contains`, `overlaps`, `intersect`, `intervalLength`.
+- Calendar: `calendarFacts`, `periodOf` (with `firstDayOfWeek`), `civilDay`, `round`, `calendarDifference`.
+- Presentation: `formatRange`, `formatRelative`, `formatDuration`, `htmlDateTime`, display calendars (`calendar` setting and option) and `resolveLocale`; formatters are cached (256 entries, least recently used evicted).
+- Zones: `describeZone`, `transition`, `runtimeZoneHint`. Clock instances gain `read()`, reporting `host-provider` or `system-clock` and `not-verified`.
+- Settings: `settings/declarations.json` and `@nuxt-layers/clock/settings` (`ClockPreferences`, defaults, validation, precedence), published as a resource.
+- Permission `clock.diagnostics.read` on `clock:diagnostics`, and the opt-in `GET /api/clock/diagnostics` route (`clock.diagnostics.route` plus host ports), always `no-store`, failing closed with 401, 403, 503 and 405. The workspace defaults to this route and shows a no-access state.
+- Breaking for exhaustive handling: `CLOCK_OUT_OF_RANGE` for computed results outside 0001–9999 (previously `CLOCK_INVALID_INPUT`); `CLOCK_UNAUTHENTICATED`, `CLOCK_FORBIDDEN`, `CLOCK_AUTHORISATION_UNAVAILABLE`; message keys in kebab case; the sample source `system-clock`; Error Normalisation catalogue revision 2. Clock now also requires `Intl.DurationFormat`.
+- Minimal host: uses the route with test ports instead of its own diagnostics route, and imports `ClockPreferences`; composition is 48 of 50 lines.
+
+## 2026-12-14 (contract 1.2)
 
 - Contract 1.2 implements the accepted Clock conceptual design (`nuxt-layers/architecture` `docs/services/clock/services-record.md`). No existing operation, export or result is removed.
 - A failing, missing or invalid provider reading now raises `CLOCK_PROVIDER_UNAVAILABLE` (previously `CLOCK_INVALID_INPUT`) from `now`, `today` and RFC 850 `parseInterchange`; `ClockErrorCode` gains that code. `normaliseClockFailure` recognises it directly; its `'provider-unavailable'` argument still works. Added `clockErrorMessageKey`.

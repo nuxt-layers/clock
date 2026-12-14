@@ -1,6 +1,6 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useFetch } from '#imports'
-import { createClock } from '../../shared/core'
+import { createClock, describeZone, transition } from '../../shared/core'
 import { clockErrorMessageKey, normaliseClockFailure } from '../../shared/error-normalisation'
 import { formatDiagnosticSample, type ClockDiagnosticPreferences, type ClockDiagnosticSample } from '../../shared/diagnostics'
 
@@ -26,9 +26,17 @@ export function diagnosticResult(operation: () => string | number | DiagnosticPe
   }
 }
 
-/** Client polling never substitutes browser time for a failed server reading. */
-export function useClockDiagnostics(endpoint: string) {
+/** Clock's own opt-in diagnostics route; a host route may be named instead. */
+export const clockDiagnosticsEndpoint = '/api/clock/diagnostics'
+
+/**
+ * Client polling never substitutes browser time for a failed server reading. A 401 or 403
+ * response clears any earlier sample, so a viewer who loses access sees no values.
+ */
+export function useClockDiagnostics(endpoint: string = clockDiagnosticsEndpoint) {
   const { data, status, error, refresh } = useFetch<ClockDiagnosticSample>(endpoint, { server: false, immediate: false, dedupe: 'defer', cache: 'no-store' })
+  const noAccess = computed(() => [401, 403].includes((error.value as { statusCode?: number } | null | undefined)?.statusCode ?? 0))
+  watch(noAccess, denied => { if (denied) data.value = undefined })
   const browserInstant = ref('')
   const preferences = ref<ClockDiagnosticPreferences | null>(null)
   const zoneSearch = ref('')
@@ -66,5 +74,15 @@ export function useClockDiagnostics(endpoint: string) {
     timer = setInterval(() => { void refresh() }, 5000)
   })
   onBeforeUnmount(() => { if (timer !== undefined) clearInterval(timer) })
-  return { data, status, error, refresh, browserInstant, preferences, zoneSearch, zones, resetPreferences, preview, selected, delta }
+  const zoneDescription = computed(() => diagnosticResult(() => {
+    if (!data.value || !preferences.value) return pending('clock.diagnostics.value.waitingSample')
+    const zone = describeZone(preferences.value.timeZone, data.value.instant, preferences.value.locale)
+    return `${zone.offset} · ${zone.longName}`
+  }))
+  const nextTransition = computed(() => diagnosticResult(() => {
+    if (!data.value || !preferences.value) return pending('clock.diagnostics.value.waitingSample')
+    const next = transition(preferences.value.timeZone, data.value.instant, 'next')
+    return next ? createClock(preferences.value).format({ kind: 'instant', value: next }, { dateStyle: 'medium', timeStyle: 'long' }) : pending('clock.diagnostics.preferences.noTransition')
+  }))
+  return { data, status, error, noAccess, refresh, browserInstant, preferences, zoneSearch, zones, resetPreferences, preview, selected, delta, zoneDescription, nextTransition }
 }

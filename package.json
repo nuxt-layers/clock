@@ -18,7 +18,9 @@
     "./errors": "./shared/error-normalisation.ts",
     "./messages": "./shared/messages.ts",
     "./i18n/en-GB.json": "./i18n/en-GB.json",
-    "./help/*": "./help/*"
+    "./help/*": "./help/*",
+    "./settings": "./shared/settings.ts",
+    "./settings/declarations.json": "./settings/declarations.json"
   },
   "scripts": {
     "test": "vitest run --dir tests",
@@ -51,7 +53,7 @@
       "type": "interface-messages",
       "namespace": "clock",
       "schemaVersion": 1,
-      "release": "contract 1.2",
+      "release": "contract 1.3",
       "location": "./i18n/",
       "locales": [
         "en-GB"
@@ -62,12 +64,35 @@
       "type": "native-help",
       "namespace": "clock",
       "schemaVersion": 1,
-      "release": "contract 1.2",
+      "release": "contract 1.3",
       "location": "./help/",
       "locales": [
         "en-GB"
       ],
       "access": "protected"
+    },
+    {
+      "type": "setting-declarations",
+      "namespace": "clock",
+      "schemaVersion": 1,
+      "release": "contract 1.3",
+      "location": "./settings/declarations.json",
+      "access": "public"
+    },
+    {
+      "type": "permissions",
+      "namespace": "clock",
+      "schemaVersion": 1,
+      "release": "contract 1.3",
+      "permissions": [
+        {
+          "id": "clock.diagnostics.read",
+          "resource": "clock:diagnostics",
+          "risk": "low",
+          "effect": "Read the diagnostic sample: server time, runtime and rule versions and the viewer's effective preferences; changes nothing."
+        }
+      ],
+      "access": "public"
     }
   ]
 }

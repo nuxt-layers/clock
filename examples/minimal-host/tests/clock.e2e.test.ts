@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 import { ClockError, createClock } from '@nuxt-layers/clock/core'
 import { ClockError as ServerClockError, createClock as createServerClock } from '@nuxt-layers/clock/server'
 import { mockConfigurationAnswer } from '../shared/mock-configuration'
@@ -22,6 +22,49 @@ describe('Clock minimal host', async () => {
     expect(response.timeZone).toBe('Europe/London')
     expect(response.formattedDate).toBe('05/11/2026')
   })
+  // Contract 1.3 diagnostics route, registered by `clock.diagnostics.route` with this host's test ports.
+  describe('GET /api/clock/diagnostics', () => {
+    const route = '/api/clock/diagnostics'
+    const as = (subject?: string, method = 'GET') => fetch(route, { method, headers: subject ? { 'x-clock-test-subject': subject } : {} })
+
+    it('returns the sample to a caller holding clock.diagnostics.read, never cached', async () => {
+      const response = await as('operator')
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      const sample = await response.json()
+      expect(sample).toMatchObject({ source: 'system-clock', assurance: 'not-verified', preferenceSource: 'host-resolved' })
+      expect(sample.preferences).toEqual(mockConfigurationAnswer())
+      expect(sample.instant).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/)
+    })
+
+    it('answers HEAD like GET without a body', async () => {
+      const response = await as('operator', 'HEAD')
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      expect(await response.text()).toBe('')
+    })
+
+    it('refuses an unauthenticated caller with 401 and a denied one with 403, without sample data', async () => {
+      for (const [subject, status, code] of [[undefined, 401, 'CLOCK_UNAUTHENTICATED'], ['viewer', 403, 'CLOCK_FORBIDDEN']] as const) {
+        const response = await as(subject)
+        expect(response.status, String(subject)).toBe(status)
+        expect(response.headers.get('cache-control')).toBe('no-store')
+        const body = await response.json()
+        expect(body.code).toBe(code)
+        expect(body).not.toHaveProperty('instant')
+        expect(body).not.toHaveProperty('preferences')
+      }
+    })
+
+    it('refuses other methods with 405 and Allow: GET, HEAD', async () => {
+      const response = await as('operator', 'POST')
+      expect(response.status).toBe(405)
+      expect(response.headers.get('allow')).toBe('GET, HEAD')
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      expect((await response.json()).code).toBe('CLOCK_UNSUPPORTED_OPERATION')
+    })
+  })
+
   it('uses independent mocked scoped Configuration responses', () => {
     const initial = mockConfigurationAnswer()
     const tenantOverride = mockConfigurationAnswer({ datePattern: 'yyyy/MM/dd', timeZone: 'UTC' })

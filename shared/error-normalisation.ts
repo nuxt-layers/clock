@@ -2,24 +2,30 @@ import { normaliseError, type Catalogue, type Category, type Context, type Discl
 import { ClockError, type ClockErrorCode } from './core'
 
 type Definition = { category: Category; retry: 'no' | 'conditional'; severity: 'warning' | 'error'; messageKey: string }
-const rejected = (category: Category, code: string): Definition =>
-  ({ category, retry: 'no', severity: 'warning', messageKey: 'clock.error.' + code.toLowerCase() })
+/** `clock.error.` + the code without its CLOCK_ prefix, in kebab case. */
+const messageKey = (code: ClockErrorCode) => 'clock.error.' + code.slice('CLOCK_'.length).toLowerCase().replaceAll('_', '-')
+const define = (code: ClockErrorCode, category: Category, retry: Definition['retry'] = 'no'): Definition =>
+  ({ category, retry, severity: retry === 'no' ? 'warning' : 'error', messageKey: messageKey(code) })
 
-/** Source-owned definitions for every public ClockErrorCode (catalogue revision 1). */
+/** Source-owned definitions for every public ClockErrorCode (catalogue revision 2). */
 const definitions: Record<ClockErrorCode, Definition> = {
-  CLOCK_INVALID_CONFIG: rejected('invalid', 'CLOCK_INVALID_CONFIG'),
-  CLOCK_INVALID_PATTERN: rejected('invalid', 'CLOCK_INVALID_PATTERN'),
-  CLOCK_INVALID_INPUT: rejected('invalid', 'CLOCK_INVALID_INPUT'),
-  CLOCK_INVALID_TIME_ZONE: rejected('invalid', 'CLOCK_INVALID_TIME_ZONE'),
-  CLOCK_AMBIGUOUS_LOCAL_TIME: rejected('conflict', 'CLOCK_AMBIGUOUS_LOCAL_TIME'),
-  CLOCK_NONEXISTENT_LOCAL_TIME: rejected('invalid', 'CLOCK_NONEXISTENT_LOCAL_TIME'),
-  CLOCK_INCOMPATIBLE_TYPES: rejected('invalid', 'CLOCK_INCOMPATIBLE_TYPES'),
-  CLOCK_UNSUPPORTED_OPERATION: rejected('invalid', 'CLOCK_UNSUPPORTED_OPERATION'),
-  CLOCK_PROVIDER_UNAVAILABLE: { category: 'unavailable', retry: 'conditional', severity: 'error', messageKey: 'clock.error.provider-unavailable' },
+  CLOCK_INVALID_CONFIG: define('CLOCK_INVALID_CONFIG', 'invalid'),
+  CLOCK_INVALID_PATTERN: define('CLOCK_INVALID_PATTERN', 'invalid'),
+  CLOCK_INVALID_INPUT: define('CLOCK_INVALID_INPUT', 'invalid'),
+  CLOCK_INVALID_TIME_ZONE: define('CLOCK_INVALID_TIME_ZONE', 'invalid'),
+  CLOCK_AMBIGUOUS_LOCAL_TIME: define('CLOCK_AMBIGUOUS_LOCAL_TIME', 'conflict'),
+  CLOCK_NONEXISTENT_LOCAL_TIME: define('CLOCK_NONEXISTENT_LOCAL_TIME', 'invalid'),
+  CLOCK_INCOMPATIBLE_TYPES: define('CLOCK_INCOMPATIBLE_TYPES', 'invalid'),
+  CLOCK_UNSUPPORTED_OPERATION: define('CLOCK_UNSUPPORTED_OPERATION', 'invalid'),
+  CLOCK_OUT_OF_RANGE: define('CLOCK_OUT_OF_RANGE', 'invalid'),
+  CLOCK_PROVIDER_UNAVAILABLE: define('CLOCK_PROVIDER_UNAVAILABLE', 'unavailable', 'conditional'),
+  CLOCK_UNAUTHENTICATED: define('CLOCK_UNAUTHENTICATED', 'unauthenticated', 'conditional'),
+  CLOCK_FORBIDDEN: define('CLOCK_FORBIDDEN', 'forbidden'),
+  CLOCK_AUTHORISATION_UNAVAILABLE: define('CLOCK_AUTHORISATION_UNAVAILABLE', 'unavailable', 'conditional'),
 }
 
 const catalogue: Catalogue = {
-  schemaVersion: 1, source: 'clock', revision: '1',
+  schemaVersion: 1, source: 'clock', revision: '2',
   definitions: Object.entries(definitions).map(([code, definition]) => ({ inputCode: code, code, ...definition })),
 }
 
