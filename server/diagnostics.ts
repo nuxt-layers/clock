@@ -58,7 +58,7 @@ function respond(method: string, status: number, body: unknown, extra: Record<st
   return new Response(method === 'HEAD' ? null : JSON.stringify(body), { status, headers: { ...headers, ...extra } })
 }
 const failure = (method: string, status: number, error: unknown, extra?: Record<string, string>) =>
-  respond(method, status, normaliseClockFailure(error, { outcome: 'unknown' }, { publicCode: true }).public, extra)
+  respond(method, status, normaliseClockFailure(error, { outcome: 'unknown' }).public, extra)
 
 /**
  * The diagnostics route: `GET` (and `HEAD`) only, protected by `clock.diagnostics.read`.
@@ -81,7 +81,7 @@ export function createClockDiagnosticsHandler<E extends ClockRequestEvent>(ports
     if (!decision || decision.allowed !== true) return failure(method, 403, new ClockError('CLOCK_FORBIDDEN'))
     try {
       const preferences = ports.resolvePreferences ? await ports.resolvePreferences(event, caller) : undefined
-      const sample = readClockDiagnosticSample({ ...(preferences ? { preferences } : {}), ...(ports.provider ? { provider: ports.provider } : {}) })
+      const sample = readClockDiagnosticSample({ ...(preferences ? { preferences } : {}), ...(Object.hasOwn(ports, 'provider') ? { provider: ports.provider } : {}) })
       return respond(method, 200, sample)
     } catch (error) {
       if (error instanceof ClockError && error.code === 'CLOCK_PROVIDER_UNAVAILABLE') return failure(method, 503, error)

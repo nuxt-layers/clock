@@ -50,7 +50,7 @@ describe('Clock minimal host', async () => {
         expect(response.status, String(subject)).toBe(status)
         expect(response.headers.get('cache-control')).toBe('no-store')
         const body = await response.json()
-        expect(body.code).toBe(code)
+        expect(body.code).toBe('unclassified')
         expect(body).not.toHaveProperty('instant')
         expect(body).not.toHaveProperty('preferences')
       }
@@ -61,7 +61,7 @@ describe('Clock minimal host', async () => {
       expect(response.status).toBe(405)
       expect(response.headers.get('allow')).toBe('GET, HEAD')
       expect(response.headers.get('cache-control')).toBe('no-store')
-      expect((await response.json()).code).toBe('CLOCK_UNSUPPORTED_OPERATION')
+      expect((await response.json()).code).toBe('unclassified')
     })
   })
 

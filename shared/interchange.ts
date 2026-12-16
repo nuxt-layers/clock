@@ -58,7 +58,7 @@ export function parseInterchangeAt(format: InterchangeFormat, input: string | nu
   if (!formats.includes(format)) throw new ClockError('CLOCK_UNSUPPORTED_OPERATION')
   if (format === 'numericDate') return fromEpoch(decimalNanoseconds(numeric(input, false), 9))
   if (format === 'epochMilliseconds') return fromEpoch(decimalNanoseconds(numeric(input, true), 6))
-  if (typeof input !== 'string' || input.length > 64) return invalidInput()
+  if (typeof input !== 'string' || input.length > 256) return invalidInput()
   let m: RegExpExecArray | null
   switch (format) {
     case 'rfc3339':

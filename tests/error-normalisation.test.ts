@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ClockError, resolveLocal, parse, createRequiredClock, type ClockErrorCode } from '../shared/core'
-import { clockErrorMessageKey, normaliseClockFailure } from '../shared/error-normalisation'
+import { clockErrorCatalogue, clockErrorMessageKey, normaliseClockFailure } from '../shared/error-normalisation'
 import { clockMessages } from '../shared/messages'
 
 const codes: ClockErrorCode[] = ['CLOCK_INVALID_CONFIG', 'CLOCK_INVALID_PATTERN', 'CLOCK_INVALID_INPUT', 'CLOCK_INVALID_TIME_ZONE',
@@ -8,6 +8,13 @@ const codes: ClockErrorCode[] = ['CLOCK_INVALID_CONFIG', 'CLOCK_INVALID_PATTERN'
   'CLOCK_PROVIDER_UNAVAILABLE', 'CLOCK_UNAUTHENTICATED', 'CLOCK_FORBIDDEN', 'CLOCK_AUTHORISATION_UNAVAILABLE']
 
 describe('Clock operational error normalisation', () => {
+  it('publishes an immutable schema-1 catalogue covering every public code', () => {
+    expect(clockErrorCatalogue).toMatchObject({ schemaVersion: 1, source: 'clock', revision: '2' })
+    expect(Object.isFrozen(clockErrorCatalogue)).toBe(true)
+    expect(Object.isFrozen(clockErrorCatalogue.definitions)).toBe(true)
+    expect(clockErrorCatalogue.definitions.every(Object.isFrozen)).toBe(true)
+    expect(clockErrorCatalogue.definitions.map(definition => definition.code).sort()).toEqual([...codes].sort())
+  })
   it('retains existing ambiguity and invalid-input codes for presentation', () => {
     for (const [operation, code, category] of [
       [() => resolveLocal('2026-10-25T01:30:00', 'Europe/London'), 'CLOCK_AMBIGUOUS_LOCAL_TIME', 'conflict'],
