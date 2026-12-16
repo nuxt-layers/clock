@@ -19,7 +19,7 @@ export function useRequiredServerClock(provider: ClockPort | null | undefined, o
 
 export { serverTimeRuleProvenance, resolveServerLocalWithProvenance } from './provenance'
 
-export { createClockDiagnosticsHandler, readClockDiagnosticSample, CLOCK_DIAGNOSTICS_PERMISSION, CLOCK_DIAGNOSTICS_RESOURCE } from './diagnostics'
+export { clockDiagnosticsRoute, createClockDiagnosticsHandler, readClockDiagnosticSample, CLOCK_DIAGNOSTICS_PERMISSION, CLOCK_DIAGNOSTICS_RESOURCE } from './diagnostics'
 export type { ClockCaller, ClockDiagnosticsPorts, ClockRequestEvent } from './diagnostics'
 export { clockPreferenceDefaults, clockSettingDeclarations, validateClockPreferences, validateClockSetting } from '../shared/settings'
 export type { ClockPreferences } from '../shared/settings'

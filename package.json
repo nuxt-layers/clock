@@ -46,6 +46,12 @@
   "peerDependenciesMeta": {
     "@nuxt-layers/ui": {
       "optional": true
+    },
+    "nuxt": {
+      "optional": true
+    },
+    "@nuxt-layers/error-normalisation": {
+      "optional": true
     }
   },
   "resources": [

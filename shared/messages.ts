@@ -27,3 +27,11 @@ export function createClockMessages(overrides: Readonly<Record<string, unknown>>
     return text.replace(placeholder, (match, name: string) => Object.hasOwn(params, name) ? String(params[name]) : match)
   }
 }
+
+/** Resolve the requested locale, its language, then source en-GB, with explicit overrides last. */
+export function createLocalisedClockMessages(locale: string, catalogues: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {}, overrides: Readonly<Record<string, unknown>> = {}) {
+  let requested: string
+  try { requested = Intl.getCanonicalLocales(locale)[0] ?? 'en-GB' } catch { requested = 'en-GB' }
+  const language = requested.split('-')[0]!
+  return createClockMessages({ ...catalogues['en-GB'], ...catalogues[language], ...catalogues[requested], ...overrides })
+}

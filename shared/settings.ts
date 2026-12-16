@@ -71,3 +71,12 @@ export function validateClockSetting(key: string, value: unknown): void {
   if (value === undefined || typeof key !== 'string' || !key.startsWith('clock.') || !keys.includes(key.slice(6) as keyof ClockPreferences)) throw new ClockError('CLOCK_INVALID_CONFIG')
   validateClockPreferences({ [key.slice(6)]: value })
 }
+
+/** Source-owner validation callback for Configuration's governed declaration API. */
+export function createClockSettingValidator(key: string): (context: { value: unknown }) => Promise<boolean> {
+  if (!clockSettingDeclarations.settings.some(setting => setting.key === key)) throw new ClockError('CLOCK_INVALID_CONFIG')
+  return async ({ value }) => {
+    try { validateClockSetting(key, value); return true }
+    catch (error) { if (error instanceof ClockError && error.code === 'CLOCK_INVALID_CONFIG') return false; throw error }
+  }
+}
