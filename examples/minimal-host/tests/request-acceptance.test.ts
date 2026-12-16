@@ -40,6 +40,19 @@ describe('Clock independent Nitro request acceptance',async()=>{
     expect(result.a.instant).toBe('2026-11-05T14:30:00.123456789Z')
     expect(result.b.instant).toBe(result.a.instant)
   })
+  it('CLK-053 separate overlapping HTTP requests retain distinct authority, settings and providers',async()=>{
+    expect((await call('isolation-start')).status).toBe(200)
+    const first=call('isolation-a')
+    try{
+      expect((await call('isolation-entered')).status).toBe(200)
+      const second=await call('isolation-b')
+      expect(second.status).toBe(200)
+      expect(await second.json()).toMatchObject({instant:'2026-02-01T00:00:00Z',preferences:{timeZone:'Europe/London'},source:'host-provider'})
+    }finally{await call('isolation-release')}
+    const response=await first
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({instant:'2026-01-01T00:00:00Z',preferences:{timeZone:'Asia/Tokyo'},source:'host-provider'})
+  },15000)
   it('CLK-050/051/052/054 each real HTTP status, ordering, scope and safe projection',async()=>{
     const cases=[
       ['allow','GET',200,'caller,decision,preferences,provider'],

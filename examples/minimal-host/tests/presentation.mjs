@@ -84,6 +84,23 @@ export async function verifyPresentation(browser,base,sample){
       await panel.getByLabel("Protocol input").fill(input)
       await panel.getByText('2026-11-08T17:00:00Z',{exact:true}).first().waitFor()
     }
+    await panel.getByLabel('Calendar date').fill('2026-01-31')
+    await panel.getByLabel('Amount',{exact:true}).fill('1')
+    await panel.getByLabel('Calendar unit').selectOption('months')
+    await panel.getByText('2026-02-28',{exact:true}).waitFor()
+    await panel.getByLabel('Start instant').fill('2026-03-29T00:00:00Z')
+    await panel.getByLabel('End instant').fill('2026-03-29T23:00:00Z')
+    await panel.getByLabel('Elapsed unit').selectOption('hours')
+    await panel.getByText('23 hours',{exact:true}).waitFor()
+    const facilities=panel.locator('[data-help-context="clock.diagnostics.facilities"]')
+    await facilities.getByLabel('Date',{exact:true}).fill('2026-03-29')
+    await panel.getByLabel('Civil-day time zone').fill('Europe/London')
+    await panel.getByLabel('Period containing the date').selectOption('day')
+    await panel.getByText('2026-03-29/2026-03-30',{exact:true}).waitFor()
+    await panel.getByLabel('ISO 8601 duration').fill('PT90M')
+    await panel.getByText(/90 minutes/).first().waitFor()
+    await panel.getByLabel('ISO 8601 duration').fill('P1DT2H')
+    await panel.getByText('CLOCK_INVALID_INPUT',{exact:false}).first().waitFor()
     const failure=panel.getByRole('button',{name:'Simulate provider failure'})
     await failure.click()
     await panel.getByText('CLOCK_PROVIDER_UNAVAILABLE',{exact:true}).waitFor()
@@ -105,6 +122,27 @@ export async function verifyPresentation(browser,base,sample){
     const beforeRemove=requests
     await page.clock.runFor(10000)
     assert.equal(requests,beforeRemove,'CLK-057 polling stops on removal')
+    // An old in-flight response must not disclose the previous workspace's sample after remount.
+    let release,entered
+    const arrived=new Promise(resolve=>{entered=resolve})
+    const oldGate=new Promise(resolve=>{release=resolve})
+    let old=true
+    await page.unroute('**/api/clock/diagnostics')
+    await page.route('**/api/clock/diagnostics',async route=>{
+      if(old){old=false;entered();await oldGate;try{await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(fixed)})}catch{}}
+      else await route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'unclassified'})})
+    })
+    await show.click()
+    await arrived
+    await page.getByRole('button',{name:'Hide Clock diagnostics'}).click()
+    await panel.waitFor({state:'detached'})
+    await show.click()
+    try{
+      await panel.getByText('No access to Clock diagnostics',{exact:true}).waitFor()
+    }finally{release()}
+    await page.clock.runFor(100)
+    assert.equal(await panel.locator('time[datetime="2026-11-05T14:30:00Z"]').count(),0,'CLK-057 late sample after remount')
+    assert.equal(await panel.getByLabel('Locale (BCP 47)').count(),0)
     console.log('CLK-056–060 automated presentation checks passed; manual WCAG/visual evidence still required')
   }finally{await context.close()}
 }

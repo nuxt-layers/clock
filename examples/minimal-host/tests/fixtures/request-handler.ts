@@ -7,11 +7,33 @@ function outcome(fn:()=>unknown){
   try{return {value:fn()}}
   catch(error){return {code:error instanceof ClockError?error.code:'unclassified'}}
 }
+// Bounded, single-use coordination for separate synthetic HTTP requests.
+let gate: { entered: Promise<void>; enter: () => void; released: Promise<void>; release: () => void } | undefined
+function barrier(){
+  let enter!:()=>void, release!:()=>void
+  const entered=new Promise<void>(done=>{enter=done}),released=new Promise<void>(done=>{release=done})
+  return {entered,enter,released,release}
+}
 export default defineEventHandler(async event=>{
   const calls:string[]=[]
   const scenario=event.headers.get('x-clock-scenario')??'allow'
   const start=performance.now()
   const preferences={timeZone:'Asia/Tokyo',firstDayOfWeek:7}
+  if(scenario==='isolation-start'){gate?.release();gate=barrier();return {ready:true}}
+  if(scenario==='isolation-entered'){if(!gate)throw Error('No test barrier');await gate.entered;return {entered:true}}
+  if(scenario==='isolation-release'){gate?.release();gate=undefined;return {released:true}}
+  if(scenario==='isolation-a'||scenario==='isolation-b'){
+    const current=gate
+    if(!current)throw Error('No test barrier')
+    const a=scenario==='isolation-a'
+    const handler=createClockDiagnosticsHandler({
+      resolveCaller:()=>({tenantId:a?'tenant-a':'tenant-b',subjectId:a?'a':'b',assurance:'fixture'}),
+      decide:async()=>{if(a){current.enter();await current.released}return {allowed:true}},
+      resolvePreferences:()=>({timeZone:a?'Asia/Tokyo':'Europe/London'}),
+      provider:{now:()=>a?'2026-01-01T00:00:00Z':'2026-02-01T00:00:00Z'},
+    })
+    return handler(event)
+  }
   if(scenario==='provenance'){
     return {
       reading:useServerClock(preferences,{now:()=>fixed}).read(),
