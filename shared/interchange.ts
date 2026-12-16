@@ -56,9 +56,10 @@ function numeric(input: string | number, integerOnly: boolean): string {
 
 export function parseInterchangeAt(format: InterchangeFormat, input: string | number, currentYear: () => number): Value {
   if (!formats.includes(format)) throw new ClockError('CLOCK_UNSUPPORTED_OPERATION')
+  if (typeof input === 'string' && (input.length > 256 || /[\r\n]/.test(input))) return invalidInput()
   if (format === 'numericDate') return fromEpoch(decimalNanoseconds(numeric(input, false), 9))
   if (format === 'epochMilliseconds') return fromEpoch(decimalNanoseconds(numeric(input, true), 6))
-  if (typeof input !== 'string' || input.length > 64) return invalidInput()
+  if (typeof input !== 'string' || input.length > 256) return invalidInput()
   let m: RegExpExecArray | null
   switch (format) {
     case 'rfc3339':

@@ -24,10 +24,12 @@ const definitions: Record<ClockErrorCode, Definition> = {
   CLOCK_AUTHORISATION_UNAVAILABLE: define('CLOCK_AUTHORISATION_UNAVAILABLE', 'unavailable', 'conditional'),
 }
 
-const catalogue: Catalogue = {
+export const clockErrorCatalogue: Catalogue = {
   schemaVersion: 1, source: 'clock', revision: '2',
-  definitions: Object.entries(definitions).map(([code, definition]) => ({ inputCode: code, code, ...definition })),
+  definitions: Object.entries(definitions).map(([code, definition]) => Object.freeze({ inputCode: code, code, ...definition })),
 }
+Object.freeze(clockErrorCatalogue.definitions)
+Object.freeze(clockErrorCatalogue)
 
 /** The interface message key for a Clock error code, or undefined for an unknown code. */
 export function clockErrorMessageKey(code: unknown): string | undefined {
@@ -47,5 +49,5 @@ export function normaliseClockFailure(raw: unknown, context: Context = {}, discl
       if (raw instanceof ClockError) code = Object.getOwnPropertyDescriptor(raw, 'code')?.value
     } catch { /* hostile error remains unclassified */ }
   }
-  return normaliseError(raw, code, catalogue, context, disclosure)
+  return normaliseError(raw, code, clockErrorCatalogue, context, disclosure)
 }

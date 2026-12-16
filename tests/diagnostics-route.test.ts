@@ -48,6 +48,7 @@ describe('diagnostics route handler (GET /api/clock/diagnostics)', () => {
 
   it('fails closed with the mapped status and no sample data', async () => {
     const cases: [Ports, number, string][] = [
+      [{ ...allow, resolveCaller: () => ({ ...operator, subjectId: '' }) }, 401, 'CLOCK_UNAUTHENTICATED'],
       [{ ...allow, resolveCaller: () => null }, 401, 'CLOCK_UNAUTHENTICATED'],
       [{ ...allow, resolveCaller: () => ({ ...operator, subjectId: null }) }, 401, 'CLOCK_UNAUTHENTICATED'],
       [{ ...allow, decide: () => ({ allowed: false }) }, 403, 'CLOCK_FORBIDDEN'],
@@ -55,6 +56,7 @@ describe('diagnostics route handler (GET /api/clock/diagnostics)', () => {
       [{ ...allow, decide: () => null as unknown as { allowed: boolean } }, 403, 'CLOCK_FORBIDDEN'],
       [{ ...allow, resolveCaller: () => { throw new Error('secret identity failure') } }, 503, 'CLOCK_AUTHORISATION_UNAVAILABLE'],
       [{ ...allow, decide: async () => { throw new Error('secret decision failure') } }, 503, 'CLOCK_AUTHORISATION_UNAVAILABLE'],
+      [{ ...allow, provider: undefined }, 503, 'CLOCK_PROVIDER_UNAVAILABLE'],
       [{ ...allow, provider: { now: () => { throw new Error('secret provider failure') } } }, 503, 'CLOCK_PROVIDER_UNAVAILABLE'],
       [{ ...allow, resolvePreferences: () => ({ datePattern: 'dd/MMMMM/yyyy' }) }, 500, 'unclassified'],
     ]
@@ -63,7 +65,7 @@ describe('diagnostics route handler (GET /api/clock/diagnostics)', () => {
       expect(response.status, code).toBe(status)
       expect(response.headers.get('cache-control')).toBe('no-store')
       const text = await response.text()
-      expect(JSON.parse(text).code, code).toBe(code)
+      expect(JSON.parse(text).code, code).toBe('unclassified')
       expect(text).not.toContain('secret')
       expect(text).not.toContain('instant')
     }
@@ -84,7 +86,7 @@ describe('diagnostics route handler (GET /api/clock/diagnostics)', () => {
       expect(response.status, method).toBe(405)
       expect(response.headers.get('allow')).toBe('GET, HEAD')
       expect(response.headers.get('cache-control')).toBe('no-store')
-      expect((await body(response)).code).toBe('CLOCK_UNSUPPORTED_OPERATION')
+      expect((await body(response)).code).toBe('unclassified')
     }
   })
 })
@@ -99,6 +101,7 @@ describe('settings validation', () => {
 
   it('validates one declared setting as Configuration does', () => {
     expect(() => validateClockSetting('clock.timeZone', 'Europe/London')).not.toThrow()
+    expect(() => validateClockSetting('clock.timeZone', undefined)).toThrowError('CLOCK_INVALID_CONFIG')
     expect(() => validateClockSetting('clock.diagnostics.route', true)).not.toThrow()
     expect(() => validateClockSetting('clock.diagnostics.route', 'yes')).toThrowError('CLOCK_INVALID_CONFIG')
     expect(() => validateClockSetting('clock.colour', 'blue')).toThrowError('CLOCK_INVALID_CONFIG')

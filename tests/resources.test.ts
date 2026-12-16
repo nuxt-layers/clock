@@ -101,7 +101,12 @@ describe('Clock setting declarations and permission (contract 1.3)', () => {
   it('declares the eight presentation settings and the deployment-only route switch, none sensitive', () => {
     const keys = clockSettingDeclarations.settings.map(setting => setting.key)
     expect(keys).toEqual(['clock.locale', 'clock.timeZone', 'clock.hourCycle', 'clock.firstDayOfWeek', 'clock.calendar', 'clock.datePattern', 'clock.timePattern', 'clock.dateTimePattern', 'clock.diagnostics.route'])
-    for (const setting of clockSettingDeclarations.settings) expect(setting.sensitive, setting.key).toBe(false)
+    for (const setting of clockSettingDeclarations.settings) {
+      expect(setting.sensitive, setting.key).toBe(false)
+      expect(setting.scopes).not.toContain('viewer')
+      expect(Object.isFrozen(setting)).toBe(true)
+      expect(Object.isFrozen(setting.schema)).toBe(true)
+    }
     expect(clockSettingDeclarations.settings.at(-1)).toMatchObject({ default: false, scopes: ['deployment'] })
     expect(clockSettingDeclarations.precedence[0]).toBe('call option')
     expect(clockSettingDeclarations.precedence.at(-1)).toBe('Clock default')

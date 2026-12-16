@@ -36,17 +36,23 @@ export const clockDiagnosticsEndpoint = '/api/clock/diagnostics'
 export function useClockDiagnostics(endpoint: string = clockDiagnosticsEndpoint) {
   const { data, status, error, refresh } = useFetch<ClockDiagnosticSample>(endpoint, { server: false, immediate: false, dedupe: 'defer', cache: 'no-store' })
   const noAccess = computed(() => [401, 403].includes((error.value as { statusCode?: number } | null | undefined)?.statusCode ?? 0))
-  watch(noAccess, denied => { if (denied) data.value = undefined })
   const browserInstant = ref('')
   const preferences = ref<ClockDiagnosticPreferences | null>(null)
   const zoneSearch = ref('')
+  watch(noAccess, denied => {
+    if (!denied) return
+    data.value = undefined
+    preferences.value = null
+    browserInstant.value = ''
+    zoneSearch.value = ''
+  }, { flush: 'sync' })
   const zones = computed(() => {
     const query = zoneSearch.value.toLowerCase().trim()
     return [...new Set([...(data.value?.zones ?? []), ...(preferences.value ? [preferences.value.timeZone] : [])])]
       .filter(zone => zone === preferences.value?.timeZone || zone.toLowerCase().includes(query))
   })
   watch(data, sample => {
-    if (sample && !preferences.value) preferences.value = { ...sample.preferences }
+    if (sample && !noAccess.value && !preferences.value) preferences.value = { ...sample.preferences }
   }, { immediate: true })
   const resetPreferences = () => {
     if (data.value) preferences.value = { ...data.value.preferences }
@@ -71,7 +77,7 @@ export function useClockDiagnostics(endpoint: string = clockDiagnosticsEndpoint)
     watch(data, sample => { if (sample) browserInstant.value = createClock().now() })
     // Start the first request only after hydration, so SSR and client initially agree.
     void refresh()
-    timer = setInterval(() => { void refresh() }, 5000)
+    timer = setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, 5000)
   })
   onBeforeUnmount(() => { if (timer !== undefined) clearInterval(timer) })
   const zoneDescription = computed(() => diagnosticResult(() => {
