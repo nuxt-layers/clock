@@ -5,7 +5,8 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 const root=fileURLToPath(new URL('..',import.meta.url))
 const spec=readFileSync(join(root,'docs/test-specification.md'),'utf8')
-const rows=[...spec.matchAll(/^\| (CLK-\d{3}) .*? \| .*? \| .*? \| (.*?) \|$/gm)]
+const matrix=spec.slice(spec.indexOf('## 2. Phase 1'),spec.indexOf('## 3. Phase 2'))
+const rows=[...matrix.matchAll(/^\| (CLK-\d{3}) .*? \| .*? \| .*? \| (.*?) \|$/gm)]
 assert.equal(rows.length,68)
 const semantic='tests/semantic-acceptance.test.ts'
 const contract='tests/contract-acceptance.test.ts'

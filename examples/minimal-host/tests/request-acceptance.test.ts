@@ -31,6 +31,15 @@ describe('Clock independent Nitro request acceptance',async()=>{
     expect(x.missingProvider).toEqual({code:'CLOCK_PROVIDER_UNAVAILABLE'})
     expect(x.defaults).toMatchObject({source:'system-clock',assurance:'not-verified',preferenceSource:'clock-defaults'})
   })
+  it('CLK-053 concurrent structural invocations do not exchange resolved preferences',async()=>{
+    const response=await call('concurrent')
+    expect(response.status).toBe(200)
+    const result=await response.json()
+    expect(result.a.preferences.timeZone).toBe('Asia/Tokyo')
+    expect(result.b.preferences.timeZone).toBe('Europe/London')
+    expect(result.a.instant).toBe('2026-11-05T14:30:00.123456789Z')
+    expect(result.b.instant).toBe(result.a.instant)
+  })
   it('CLK-050/051/052/054 each real HTTP status, ordering, scope and safe projection',async()=>{
     const cases=[
       ['allow','GET',200,'caller,decision,preferences,provider'],
@@ -60,6 +69,12 @@ describe('Clock independent Nitro request acceptance',async()=>{
         expect(text).not.toMatch(/private-.*-marker|"preferences"|"instant"/)
       }
       if(status===405)expect(res.headers.get('allow')).toBe('GET, HEAD')
+      if(process.env.CLOCK_REFERENCE_BENCHMARK==='1'){
+        const elapsed=Number(res.headers.get('x-fixture-clock-ms'))
+        expect(Number.isFinite(elapsed)).toBe(true)
+        console.log(JSON.stringify({scenario,method,clockMs:elapsed}))
+        expect(elapsed).toBeLessThanOrEqual(100)
+      }
     }
   })
 })

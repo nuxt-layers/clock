@@ -28,6 +28,23 @@ export default defineEventHandler(async event=>{
       defaults:readClockDiagnosticSample(),
     }
   }
+  if(scenario==='concurrent'){
+    let enter!:()=>void,release!:()=>void
+    const entered=new Promise<void>(done=>{enter=done}), gate=new Promise<void>(done=>{release=done})
+    type TestEvent={method:string;subject:string}
+    // Exercise the structural binding with interleaving inside a real request, not an IAM emulator.
+    const shared=createClockDiagnosticsHandler<TestEvent>({
+      resolveCaller:request=>({tenantId:request.subject,subjectId:request.subject,assurance:'fixture'}),
+      decide:async caller=>{if(caller.subjectId==='a'){enter();await gate}return {allowed:true}},
+      resolvePreferences:(_request,caller)=>({timeZone:caller.subjectId==='a'?'Asia/Tokyo':'Europe/London'}),
+      provider:{now:()=>fixed},
+    })
+    const first=shared({method:'GET',subject:'a'})
+    await entered
+    let second:Response
+    try{second=await shared({method:'GET',subject:'b'})}finally{release()}
+    return {a:await (await first).json(),b:await second.json()}
+  }
   let portTime=0
   function timed<T>(label:string,fn:()=>T):T{
     calls.push(label)

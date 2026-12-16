@@ -53,6 +53,37 @@ export async function verifyPresentation(browser,base,sample){
     status=200
     await refresh.click()
     await ordinary.waitFor()
+    // Re-run real diagnostic facilities through the component's public interaction surface.
+    await panel.getByLabel("Local date and time").fill('2026-10-25T01:30:00')
+    await panel.getByLabel("DST time zone").fill('Europe/London')
+    const policy=panel.getByLabel("Disambiguation")
+    await policy.selectOption('reject')
+    await panel.getByText('CLOCK_AMBIGUOUS_LOCAL_TIME',{exact:true}).waitFor()
+    await policy.selectOption('earlier')
+    await panel.getByText('2026-10-25T01:30:00+01:00[Europe/London]',{exact:true}).waitFor()
+    await policy.selectOption('later')
+    await panel.getByText('2026-10-25T01:30:00+00:00[Europe/London]',{exact:true}).waitFor()
+    await policy.selectOption('compatible')
+    await panel.getByText('2026-10-25T01:30:00+01:00[Europe/London]',{exact:true}).waitFor()
+    await panel.getByLabel("Local date and time").fill('2026-03-29T01:30:00')
+    await policy.selectOption('reject')
+    await panel.getByText('CLOCK_NONEXISTENT_LOCAL_TIME',{exact:true}).waitFor()
+    await policy.selectOption('earlier')
+    await panel.getByText('2026-03-29T00:30:00+00:00[Europe/London]',{exact:true}).waitFor()
+    await policy.selectOption('later')
+    await panel.getByText('2026-03-29T02:30:00+01:00[Europe/London]',{exact:true}).waitFor()
+    await policy.selectOption('compatible')
+    await panel.getByText('2026-03-29T02:30:00+01:00[Europe/London]',{exact:true}).waitFor()
+    const protocol=panel.getByLabel("Protocol format")
+    for(const [format,input] of [
+      ['rfc3339','2026-11-08T17:00:00Z'],['numericDate','1794157200'],['epochMilliseconds','1794157200000'],
+      ['httpDate','Sun, 08 Nov 2026 17:00:00 GMT'],['rfc5322','Sun, 08 Nov 2026 17:00:00 +0000'],
+      ['iso8601Basic','20261108T170000Z'],['asn1UtcTime','261108170000Z'],['asn1GeneralizedTime','20261108170000Z']
+    ]){
+      await protocol.selectOption(format)
+      await panel.getByLabel("Protocol input").fill(input)
+      await panel.getByText('2026-11-08T17:00:00Z',{exact:true}).first().waitFor()
+    }
     const failure=panel.getByRole('button',{name:'Simulate provider failure'})
     await failure.click()
     await panel.getByText('CLOCK_PROVIDER_UNAVAILABLE',{exact:true}).waitFor()
