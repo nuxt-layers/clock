@@ -130,7 +130,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
         <UiAlert v-else-if="error" tone="error" class="clock-alert" :title="t('clock.diagnostics.alert.unavailable.title')">{{ t('clock.diagnostics.alert.unavailable.body') }}</UiAlert>
         <UiAlert v-else-if="!data" tone="info">{{ t('clock.diagnostics.alert.waiting') }}</UiAlert>
         <p class="text-body text-pen-muted-default wrap-anywhere">{{ t('clock.diagnostics.intro') }}</p>
-    <div id="clock-overview" data-help-context="clock.diagnostics.overview" class="clock-grid clock-time-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-stretch min-w-0 gap-step-md">
+    <div v-if="!noAccess" id="clock-overview" data-help-context="clock.diagnostics.overview" class="clock-grid clock-time-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-stretch min-w-0 gap-step-md">
       <UiSurface class="clock-panel min-w-0 space-y-step-sm">
         <h2 class="text-heading font-semibold">{{ t('clock.diagnostics.overview.server.heading') }}</h2>
         <UiBadge :tone="sampleState === 'stale' ? 'warning' : sampleState === 'unavailable' || sampleState === 'noAccess' ? 'error' : 'info'">{{ t(`clock.diagnostics.state.${sampleState}`) }}</UiBadge>
@@ -154,7 +154,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
       </UiSurface>
     </div>
 
-    <div class="clock-grid clock-main-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start min-w-0 gap-step-md">
+    <div v-if="!noAccess" class="clock-grid clock-main-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start min-w-0 gap-step-md">
       <UiSurface id="clock-preferences" data-help-context="clock.diagnostics.preferences" class="clock-panel min-w-0 space-y-step-sm">
         <div class="clock-section-heading flex flex-wrap items-center justify-between gap-step-sm"><h2 class="text-heading font-semibold">{{ t('clock.diagnostics.preferences.heading') }}</h2><UiButton variant="secondary" touch-target class="clock-button" :disabled="!data" @click="resetPreferences">{{ t('clock.diagnostics.preferences.reset') }}</UiButton></div>
         <p class="clock-muted text-caption text-pen-muted-default">{{ t('clock.diagnostics.preferences.source', { source: label('clock.diagnostics.preferenceSource', data?.preferenceSource) }) }}</p>
@@ -229,14 +229,14 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', syncSection))
         <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="period.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(period) }}</output>
         <p class="text-caption">{{ t('clock.diagnostics.periods.relative') }}</p>
         <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="relative.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(relative) }}</output>
-        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.periods.duration') }}<UiInput v-model="durationText" class="min-h-[44px]" maxlength="64" /></label>
+        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.periods.duration') }}<UiInput v-model="durationText" class="min-h-[44px]" maxlength="256" /></label>
         <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="duration.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(duration) }}</output>
         <p class="clock-muted text-caption text-pen-muted-default">{{ t('clock.diagnostics.periods.note') }}</p>
       </UiSurface>
       <UiSurface class="clock-panel min-w-0 space-y-step-sm">
         <h3 class="text-heading font-semibold">{{ t('clock.diagnostics.interchange.heading') }}</h3>
         <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.interchange.format') }}<select :aria-label="t('clock.diagnostics.interchange.format')" class="min-h-[44px] block w-full min-w-0 rounded-control border border-edge-input-default bg-fill-input-default px-step-sm py-step-xs text-body text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-active" v-model="format" @change="input = examples[format]"><option class="bg-fill-input-default text-pen-input-default" v-for="(_, name) in examples" :key="name" :value="name">{{ name }}</option></select></label>
-        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.interchange.input') }}<UiInput v-model="input" class="min-h-[44px]" maxlength="64" /></label>
+        <label class="grid min-w-0 gap-step-xs text-label font-medium">{{ t('clock.diagnostics.interchange.input') }}<UiInput v-model="input" class="min-h-[44px]" maxlength="256" /></label>
         <output class="clock-output block wrap-anywhere rounded-control border p-step-sm text-body tabular-nums" :class="protocol.error ? 'clock-error border-edge-error-default bg-fill-error-default text-pen-error-default font-semibold' : 'border-edge-base-default bg-fill-base-default text-pen-base-default'">{{ show(protocol) }}</output>
         <p class="clock-muted text-caption text-pen-muted-default">{{ t('clock.diagnostics.interchange.note') }}</p>
       </UiSurface>

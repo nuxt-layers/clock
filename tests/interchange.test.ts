@@ -4,6 +4,13 @@ import { createClock, formatInterchange, parse, parseInterchange, type Interchan
 const at = (value: string) => parse('instant', value)
 const code = (fn: () => unknown) => { try { fn() } catch (e) { return (e as { code?: string }).code } return undefined }
 
+describe('protocol input bounds', () => {
+  it('refuses oversized and newline-terminated input before interpretation', () => {
+    for (const input of ['1'.repeat(257), '1\n', '1\r']) expect(code(() => parseInterchange('numericDate', input))).toBe('CLOCK_INVALID_INPUT')
+    expect(code(() => parseInterchange('rfc3339', '2026-11-08T17:00:00Z\n'))).toBe('CLOCK_INVALID_INPUT')
+  })
+})
+
 describe('rfc3339', () => {
   it('reads Z and numeric offsets as exact instants', () => {
     expect(parseInterchange('rfc3339', '2026-11-08T17:00:00Z').value).toBe('2026-11-08T17:00:00Z')

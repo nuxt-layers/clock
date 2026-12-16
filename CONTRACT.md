@@ -146,7 +146,7 @@ The approved message resolution order is requested locale, its language, en-GB, 
 
 ## Settings
 
-Clock declares its settings for Configuration in `settings/declarations.json` (schema version 1, namespace `clock`). Each declaration gives the key, type, default, scopes, `sensitive: false`, a validation rule and a JSON schema. None is a secret, and no environment variables or network services are required.
+Clock declares its settings for Configuration in `settings/declarations.json` (schema version 1, namespace `clock`). Each immutable declaration gives the key, type, default, deployment/tenant/group scopes (deployment only for the route), `sensitive: false`, a validation rule and a JSON schema. Viewer preferences arrive from Profile, not a Configuration viewer scope. None is a secret, and no environment variables or network services are required.
 
 | Setting | Default | Scopes | Meaning |
 |---|---|---|---|
@@ -184,7 +184,7 @@ validateClockPreferences(values?: Partial<ClockPreferences>): ClockPreferences
 validateClockSetting(key: string, value: unknown): void
 ```
 
-`validateClockPreferences` applies Clock's defaults to missing values and refuses unknown keys; every failure, including an invalid pattern, is `CLOCK_INVALID_CONFIG`, and nothing is partly applied. `validateClockSetting` checks one declared key as Configuration should before accepting a value. A `ClockPreferences` object can be passed directly as `ClockSettings` overrides (extra pattern keys are ignored), and its patterns as arguments to `formatPattern` and `parsePattern`. Patterns control display or explicitly patterned input only: never canonical persistence formats.
+`validateClockPreferences` applies Clock's defaults to missing values and refuses unknown keys; every failure, including an invalid pattern, is `CLOCK_INVALID_CONFIG`, and nothing is partly applied. `validateClockSetting` checks one declared key and rejects undefined values as Configuration should before accepting a value. A `ClockPreferences` object can be passed directly as `ClockSettings` overrides (extra pattern keys are ignored), and its patterns as arguments to `formatPattern` and `parsePattern`. Patterns control display or explicitly patterned input only: never canonical persistence formats.
 
 The **host**, not Clock, resolves scope, account permissions and SSR visibility. It should obtain effective values server-side, pass only viewer-authorised presentation values to the browser, and use the same resolved values for the initial SSR render and hydration. Never put another account's preferences into shared or public runtime configuration. Host tests should mock the resolved values, a missing or invalid preference and scoped overrides; no Configuration installation is needed in Clock's minimal host.
 

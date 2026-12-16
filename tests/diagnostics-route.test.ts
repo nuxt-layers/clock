@@ -48,6 +48,7 @@ describe('diagnostics route handler (GET /api/clock/diagnostics)', () => {
 
   it('fails closed with the mapped status and no sample data', async () => {
     const cases: [Ports, number, string][] = [
+      [{ ...allow, resolveCaller: () => ({ ...operator, subjectId: '' }) }, 401, 'CLOCK_UNAUTHENTICATED'],
       [{ ...allow, resolveCaller: () => null }, 401, 'CLOCK_UNAUTHENTICATED'],
       [{ ...allow, resolveCaller: () => ({ ...operator, subjectId: null }) }, 401, 'CLOCK_UNAUTHENTICATED'],
       [{ ...allow, decide: () => ({ allowed: false }) }, 403, 'CLOCK_FORBIDDEN'],
@@ -100,6 +101,7 @@ describe('settings validation', () => {
 
   it('validates one declared setting as Configuration does', () => {
     expect(() => validateClockSetting('clock.timeZone', 'Europe/London')).not.toThrow()
+    expect(() => validateClockSetting('clock.timeZone', undefined)).toThrowError('CLOCK_INVALID_CONFIG')
     expect(() => validateClockSetting('clock.diagnostics.route', true)).not.toThrow()
     expect(() => validateClockSetting('clock.diagnostics.route', 'yes')).toThrowError('CLOCK_INVALID_CONFIG')
     expect(() => validateClockSetting('clock.colour', 'blue')).toThrowError('CLOCK_INVALID_CONFIG')

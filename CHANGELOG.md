@@ -4,6 +4,9 @@
 
 ## 2026-12-16
 
+- Published the immutable error catalogue, applied generic HTTP errors, aligned protocol input bounds and hardened diagnostic authority and provider failure handling.
+- Removed viewer scope from Configuration declarations (Profile retains personal preferences), made declarations immutable and cleared restricted diagnostic preferences on access loss.
+
 - Reconciled public documentation and capability declarations with the current approved Clock design; documented outstanding protected-route, settings and catalogue integration differences without changing runtime code.
 - Adopted shared contribution and agent instructions and repository exclusions.
 

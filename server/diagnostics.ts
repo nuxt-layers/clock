@@ -25,6 +25,7 @@ export function readClockDiagnosticSample(options: {
   for (const key of Object.keys(clockPreferenceDefaults) as (keyof ClockPreferences)[])
     if (configured[key] !== undefined) (defaults as Record<string, unknown>)[key] = configured[key]
   const preferences = validateClockPreferences(options.preferences ? { ...defaults, ...options.preferences } : defaults)
+  if (Object.hasOwn(options, 'provider') && (!options.provider || typeof options.provider.now !== 'function')) throw new ClockError('CLOCK_PROVIDER_UNAVAILABLE')
   const clock = Object.hasOwn(options, 'provider')
     ? useRequiredServerClock(options.provider, preferences)
     : useServerClock(preferences)
@@ -74,7 +75,7 @@ export function createClockDiagnosticsHandler<E extends ClockRequestEvent>(ports
     let caller: ClockCaller | null | undefined
     try { caller = await ports.resolveCaller(event) }
     catch { return failure(method, 503, new ClockError('CLOCK_AUTHORISATION_UNAVAILABLE')) }
-    if (!caller || typeof caller !== 'object' || caller.subjectId == null) return failure(method, 401, new ClockError('CLOCK_UNAUTHENTICATED'))
+    if (!caller || typeof caller !== 'object' || typeof caller.subjectId !== 'string' || !caller.subjectId.trim() || typeof caller.assurance !== 'string' || !caller.assurance.trim() || (caller.tenantId !== null && (typeof caller.tenantId !== 'string' || !caller.tenantId.trim()))) return failure(method, 401, new ClockError('CLOCK_UNAUTHENTICATED'))
     let decision: { allowed: boolean } | null | undefined
     try { decision = await ports.decide(caller, CLOCK_DIAGNOSTICS_PERMISSION, CLOCK_DIAGNOSTICS_RESOURCE) }
     catch { return failure(method, 503, new ClockError('CLOCK_AUTHORISATION_UNAVAILABLE')) }

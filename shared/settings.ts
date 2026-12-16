@@ -15,7 +15,14 @@ export type ClockPreferences = {
 export type ClockSettingDeclaration = (typeof declarations)['settings'][number]
 
 /** Clock's declared settings for Configuration, published as `settings/declarations.json`. */
-export const clockSettingDeclarations = Object.freeze(declarations)
+function freezeDeclaration<T>(value: T): T {
+  if (value !== null && typeof value === 'object') {
+    for (const child of Object.values(value)) freezeDeclaration(child)
+    Object.freeze(value)
+  }
+  return value
+}
+export const clockSettingDeclarations = freezeDeclaration(declarations)
 
 const preference = (key: string) => declarations.settings.find(setting => setting.key === `clock.${key}`)!.default
 /** Clock's own defaults, the last level of precedence. */
@@ -61,6 +68,6 @@ export function validateClockSetting(key: string, value: unknown): void {
     if (typeof value !== 'boolean') throw new ClockError('CLOCK_INVALID_CONFIG')
     return
   }
-  if (!key.startsWith('clock.') || !keys.includes(key.slice(6) as keyof ClockPreferences)) throw new ClockError('CLOCK_INVALID_CONFIG')
+  if (value === undefined || typeof key !== 'string' || !key.startsWith('clock.') || !keys.includes(key.slice(6) as keyof ClockPreferences)) throw new ClockError('CLOCK_INVALID_CONFIG')
   validateClockPreferences({ [key.slice(6)]: value })
 }
