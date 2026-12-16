@@ -62,7 +62,7 @@ describe('time-zone validation and listing', () => {
 
   it('operations that take a zone reject one that isValidTimeZone rejects', () => {
     expect(() => core.toZone('2026-01-01T00:00:00Z', 'europe/london')).toThrowError('CLOCK_INVALID_TIME_ZONE')
-    expect(() => core.createClock({ timeZone: '+01:00' })).toThrowError('CLOCK_INVALID_TIME_ZONE')
+    expect(() => core.createClock({ timeZone: '+01:00' })).toThrowError('CLOCK_INVALID_CONFIG')
   })
 })
 
