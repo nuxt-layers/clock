@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import * as playwright from 'playwright'
+import { verifyPresentation } from './presentation.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const engines = process.argv.slice(2).length ? process.argv.slice(2) : ['chromium']
@@ -20,6 +21,9 @@ try {
   // The server's own results, from the HTML before any browser script runs.
   const html = await (await fetch(`http://127.0.0.1:${port}/`)).text()
   const unescape = text => text.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+  const sampleResponse = await fetch(`http://127.0.0.1:${port}/api/clock/diagnostics`, { headers: { 'x-clock-test-subject': 'operator' } })
+  if (!sampleResponse.ok) throw new Error('CLK-056 fixture sample unavailable')
+  const sample = await sampleResponse.json()
   const expected = unescape(/<pre data-runtime-probe[^>]*>([^<]*)<\/pre>/.exec(html)?.[1] ?? '')
   if (!expected.startsWith('{')) throw new Error('server did not render the runtime probe')
   console.log(`server (Node ${process.versions.node}, native Temporal: ${typeof globalThis.Temporal !== 'undefined'}): ${expected}`)
@@ -34,6 +38,7 @@ try {
     const actual = await page.locator('[data-runtime-probe]').textContent()
     const nativeTemporal = await page.evaluate(() => typeof globalThis.Temporal !== 'undefined')
     const date = await page.locator('time').textContent()
+    try { await verifyPresentation(browser, `http://127.0.0.1:${port}/`, sample) } catch (error) { problems.push(String(error)) }
     await browser.close()
     if (actual !== expected) problems.push(`probe differs:\n  expected ${expected}\n  actual   ${actual}`)
     if (date !== '05/11/2026') problems.push(`date rendered as ${date}`)
