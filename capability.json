@@ -44,14 +44,22 @@
       "purpose": "Host-mediated governed settings; reconciliation outstanding."
     },
     {
-      "capability": "ThemeManager",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "capability": "UI",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Published development increment 1; optional diagnostic presentation only."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "effective-theme"
       ],
-      "purpose": "Optional diagnostic presentation only."
+      "purpose": "Effective theme for optional diagnostic presentation; provider composition acceptance outstanding."
     }
   ]
 }
