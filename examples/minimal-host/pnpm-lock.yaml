@@ -609,7 +609,11 @@ packages:
       '@nuxt-layers/ui': 0.1.0
       nuxt: ^4.6.0
     peerDependenciesMeta:
+      '@nuxt-layers/error-normalisation':
+        optional: true
       '@nuxt-layers/ui':
+        optional: true
+      nuxt:
         optional: true
 
   '@nuxt-layers/error-normalisation@https://codeload.github.com/nuxt-layers/error-normalisation/tar.gz/0f9b3c3eb33f63113232e470ea3c896a07037191':
