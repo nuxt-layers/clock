@@ -1,0 +1,63 @@
+// Registered only by the e2e harness. Not a production endpoint or authority provider.
+import { defineEventHandler } from 'nuxt/server'
+import { ClockError, useServerClock, useRequiredServerClock, serverTimeRuleProvenance, resolveServerLocalWithProvenance, readClockDiagnosticSample, createClockDiagnosticsHandler, type ClockDiagnosticsPorts, type ClockRequestEvent } from '@nuxt-layers/clock/server'
+
+const fixed = '2026-11-05T14:30:00.123456789Z'
+function outcome(fn:()=>unknown){
+  try{return {value:fn()}}
+  catch(error){return {code:error instanceof ClockError?error.code:'unclassified'}}
+}
+export default defineEventHandler(async event=>{
+  const calls:string[]=[]
+  const scenario=event.headers.get('x-clock-scenario')??'allow'
+  const start=performance.now()
+  const preferences={timeZone:'Asia/Tokyo',firstDayOfWeek:7}
+  if(scenario==='provenance'){
+    return {
+      reading:useServerClock(preferences,{now:()=>fixed}).read(),
+      required:useRequiredServerClock({now:()=>fixed}).read(),
+      absent:outcome(()=>useRequiredServerClock(undefined)),
+      rules:serverTimeRuleProvenance(),
+      earlier:resolveServerLocalWithProvenance('2026-10-25T01:30:00','Europe/London','earlier'),
+      later:resolveServerLocalWithProvenance('2026-10-25T01:30:00','Europe/London','later'),
+      gap:outcome(()=>resolveServerLocalWithProvenance('2026-03-29T01:30:00','Europe/London')),
+      overlap:outcome(()=>resolveServerLocalWithProvenance('2026-10-25T01:30:00','Europe/London')),
+      sample:readClockDiagnosticSample({preferences,provider:{now:()=>fixed}}),
+      invalidPreferences:outcome(()=>readClockDiagnosticSample({preferences:{datePattern:'yyyy-yyyy'}})),
+      missingProvider:outcome(()=>readClockDiagnosticSample({provider:undefined})),
+      defaults:readClockDiagnosticSample(),
+    }
+  }
+  let portTime=0
+  function timed<T>(label:string,fn:()=>T):T{
+    calls.push(label)
+    const before=performance.now()
+    try{return fn()}finally{portTime+=performance.now()-before}
+  }
+  const ports:ClockDiagnosticsPorts<ClockRequestEvent>={
+    resolveCaller:()=>timed('caller',()=>{
+      if(scenario==='caller-failure')throw Error('private-caller-marker')
+      if(scenario==='anonymous')return null
+      return {tenantId:'synthetic',subjectId:'synthetic',assurance:'fixture'}
+    }),
+    decide:()=>timed('decision',()=>{
+      if(scenario==='decision-failure')throw Error('private-decision-marker')
+      return {allowed:scenario!=='denied'}
+    }),
+    resolvePreferences:()=>timed('preferences',()=>{
+      if(scenario==='preferences-failure')throw Error('private-preferences-marker')
+      return scenario==='invalid-preferences'?{firstDayOfWeek:8}:preferences
+    }),
+    provider:{now:()=>timed('provider',()=>{
+      if(scenario==='provider-failure')throw Error('private-provider-marker')
+      return fixed
+    })},
+  }
+  const handler=createClockDiagnosticsHandler(ports)
+  const result=await handler(event)
+  // Instrumentation is confined to this test-only endpoint and never changes Clock's response body.
+  const headers=new Headers(result.headers)
+  headers.set('x-fixture-calls',calls.join(','))
+  headers.set('x-fixture-clock-ms',String(performance.now()-start-portTime))
+  return new Response(result.body,{status:result.status,headers})
+})

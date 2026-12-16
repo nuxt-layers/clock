@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+
+export async function verifyPresentation(browser,base,sample){
+  const context=await browser.newContext({viewport:{width:390,height:844},locale:'fr-FR',timezoneId:'America/New_York'})
+  try{
+    const page=await context.newPage()
+    await page.clock.install({time:new Date('2026-11-05T14:30:00Z')})
+    let status=200, requests=0, pending=null
+    const fixed={...sample,instant:'2026-11-05T14:30:00Z'}
+    await page.route('**/api/clock/diagnostics',async route=>{
+      requests++
+      if(pending)await pending
+      await route.fulfill({status,contentType:'application/json',headers:{'cache-control':'no-store'},body:JSON.stringify(status===200?fixed:{code:'unclassified'})})
+    })
+    await page.goto(base,{waitUntil:'domcontentloaded'})
+    const panel=page.locator('[data-help-context="clock.diagnostics"]')
+    assert.equal(await panel.count(),0,'CLK-056 workspace must be opt-in')
+    const show=page.getByRole('button',{name:'Show Clock diagnostics'})
+    await show.click()
+    await panel.waitFor({state:'visible'})
+    const ordinary=panel.getByText('Ordinary · not verified',{exact:true})
+    await ordinary.waitFor()
+    assert.equal(requests,1,'CLK-057 first sample after mounting')
+    const refresh=panel.getByRole('button',{name:'Refresh server sample'})
+    const locale=panel.getByLabel('Locale (BCP 47)')
+    await locale.fill('fr-FR')
+    await panel.getByRole('button',{name:'Reset to server values'}).click()
+    assert.equal(await locale.inputValue(),fixed.preferences.locale,'CLK-058 reset')
+    const datePattern=panel.getByLabel('Date pattern',{exact:true})
+    await datePattern.fill('yyyy-yyyy')
+    await panel.getByText('CLOCK_INVALID_PATTERN',{exact:true}).first().waitFor()
+    await panel.getByRole('button',{name:'Reset to server values'}).click()
+    assert.equal(await datePattern.inputValue(),fixed.preferences.datePattern)
+    // Visibility is an isolated browser fixture, not a claim about OS lifecycle.
+    await page.evaluate(()=>Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'hidden'}))
+    const beforeHidden=requests
+    await page.clock.runFor(5000)
+    assert.equal(requests,beforeHidden,'CLK-057 hidden workspace must not poll')
+    await page.evaluate(()=>Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'visible'}))
+    const polled=page.waitForResponse(r=>r.url().endsWith('/api/clock/diagnostics'))
+    await page.clock.runFor(5000)
+    await polled
+    assert.equal(requests,beforeHidden+1)
+    status=503
+    await refresh.click()
+    await panel.getByText('Stale sample',{exact:true}).waitFor()
+    assert.equal(await panel.locator('time[datetime="2026-11-05T14:30:00Z"]').count(),0,'CLK-056 no stale current reading')
+    status=403
+    await refresh.click()
+    await panel.getByText('No access to Clock diagnostics',{exact:true}).waitFor()
+    assert.equal(await panel.getByLabel('Locale (BCP 47)').count(),0,'CLK-056/054 restricted preferences cleared')
+    assert.equal(await panel.locator('time[datetime="2026-11-05T14:30:00Z"]').count(),0)
+    status=200
+    await refresh.click()
+    await ordinary.waitFor()
+    const failure=panel.getByRole('button',{name:'Simulate provider failure'})
+    await failure.click()
+    await panel.getByText('CLOCK_PROVIDER_UNAVAILABLE',{exact:true}).waitFor()
+    await panel.getByRole('button',{name:'Restore simulated provider'}).click()
+    assert.equal(await panel.getByText('CLOCK_PROVIDER_UNAVAILABLE',{exact:true}).count(),0,'CLK-059 isolated recovery')
+    const contexts=['overview','preferences','assurance','facilities']
+    for(const name of contexts)await panel.locator('[data-help-context="clock.diagnostics.'+name+'"]').waitFor()
+    for(const width of [390,768,1280]){
+      await page.setViewportSize({width,height:844})
+      const fits=await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)
+      assert.ok(fits,'CLK-060 container reflow '+width)
+    }
+    await refresh.focus()
+    assert.ok(await refresh.evaluate(el=>el===document.activeElement),'CLK-060 keyboard focus')
+    await page.keyboard.press('Tab')
+    assert.ok(await panel.evaluate(el=>el.contains(document.activeElement)),'CLK-060 predictable keyboard navigation')
+    await page.getByRole('button',{name:'Hide Clock diagnostics'}).click()
+    await panel.waitFor({state:'detached'})
+    const beforeRemove=requests
+    await page.clock.runFor(10000)
+    assert.equal(requests,beforeRemove,'CLK-057 polling stops on removal')
+    console.log('CLK-056–060 automated presentation checks passed; manual WCAG/visual evidence still required')
+  }finally{await context.close()}
+}
