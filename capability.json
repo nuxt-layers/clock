@@ -6,8 +6,52 @@
   "provides": [
     {
       "capability": "Clock",
-      "contractVersion": "1"
+      "contractVersion": "1",
+      "interfaces": [
+        "current-time",
+        "temporal-validation",
+        "temporal-formatting",
+        "temporal-interchange",
+        "time-zone-interpretation",
+        "temporal-arithmetic",
+        "durations-and-intervals",
+        "calendar-periods",
+        "rule-provenance",
+        "diagnostic-sample",
+        "diagnostics-api",
+        "settings-declaration",
+        "error-definitions",
+        "diagnostics-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
     }
   ],
-  "requires": []
+  "requires": [
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Canonical schema-1 catalogue and normalisation helper; pure core independent."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "setting-declaration"
+      ],
+      "purpose": "Host-mediated governed settings; reconciliation outstanding."
+    },
+    {
+      "capability": "ThemeManager",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Optional diagnostic presentation only."
+    }
+  ]
 }

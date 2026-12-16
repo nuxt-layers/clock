@@ -2,6 +2,11 @@
 
 > **In short:** material design and contract changes, newest first.
 
+## 2026-12-16
+
+- Reconciled public documentation and capability declarations with the current approved Clock design; documented outstanding protected-route, settings and catalogue integration differences without changing runtime code.
+- Adopted shared contribution and agent instructions and repository exclusions.
+
 ## 2026-12-14 (contract 1.3)
 
 - Contract 1.3 implements the accepted, enhanced Clock design (nuxt-layers/architecture#77).

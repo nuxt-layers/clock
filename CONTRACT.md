@@ -2,11 +2,15 @@
 
 > **In short:** a single typed date/time interface for Nuxt server and browser code, with explicit temporal types, time zones and deterministic testing.
 
-**Status:** Contract revision 1.3 implements the accepted Clock conceptual design (`nuxt-layers/architecture`, `docs/services/clock/services-record.md`, accepted in nuxt-layers/architecture#77). It adds signed ISO 8601 durations, half-open intervals, calendar facts and periods, civil days, rounding, calendar difference, range, relative, duration and HTML `datetime` formatting, display calendars, locale resolution, zone descriptions and transitions, `read()` with its source, declared settings, the `clock.diagnostics.read` permission and an opt-in, protected diagnostics route. It also adds `CLOCK_OUT_OF_RANGE` and the route's error codes, and renames message keys to kebab case (see *Upgrading from 1.2*). Revision 1.3 requires independent acceptance. This is not a formal package release.
+| Contract | Status |
+|---|---|
+| 1.3 (capability compatibility version 1) | Existing development implementation; independent acceptance of revision 1.3 remains outstanding. Approved target differences are explicitly identified below; no formal release or new implementation is claimed. |
 
 ## Install
 
-Declare `@nuxt-layers/error-normalisation` directly in the consuming host's dependencies using the accepted Git commit (currently `github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191`, package version `0.1.0`). It is a required peer of this artefact, not an implicit transitive Git dependency. Standalone development uses the same pinned dev dependency. Keep pnpm's `blockExoticSubdeps` and frozen-lockfile checks enabled.
+The framework-independent entry is `@nuxt-layers/clock/core`: import `createClock` directly in a TypeScript-capable Node or browser consumer; no Nuxt registration, error adapter or provider is used by the core. The current package metadata nevertheless requires Nuxt and Error Normalisation peers when installing the combined package. A dependency-independent package installation is an outstanding packaging acceptance item, not a requirement to initialise Nuxt for pure operations.
+
+For Nuxt integration declare `@nuxt-layers/error-normalisation` directly in the host dependencies from its accepted development contract (schema 1, package compatibility 0.1.0). It is required by the error helper and diagnostics HTTP projection. Keep pnpm supply-chain controls and frozen-lockfile checks enabled.
 
 Package: `@nuxt-layers/clock` (Git-backed dependency resolving the latest accepted `master` during development; commit resolution recorded in the host lockfile). Nuxt 4.6+ is required. Hosts that typecheck need TypeScript 6 or later, whose `ESNext` library includes the `Temporal` types; Nuxt's generated `tsconfig` already includes `ESNext`. TypeScript 7 cannot yet run `nuxt typecheck` or `vue-tsc`. Supported runtimes are Node.js 26.13 or later on the server (CI tests 26.13.0 and the latest 26.x), and current Chromium, Firefox and WebKit in the browser; CI tests each. Results do not depend on the browser's own time zone or locale. Clock uses the runtime's native `Temporal` and `Intl.DurationFormat`; on a runtime without either, importing Clock throws an `Error` naming the supported runtimes. This is the one failure that is not a `ClockError`, because it happens before any operation can run. The accepted `master` is the current development integration target.
 
@@ -54,13 +58,40 @@ export default {
 } satisfies ClockDiagnosticsPorts<H3Event>
 ```
 
-Each port may return a value or a promise. If the route is enabled without a ports file, or the file lacks `resolveCaller` or `decide`, the build or server start fails with `CLOCK_INVALID_CONFIG`, so the route is never registered without protection.
+The existing revision 1.3 binding has the following exact structural types:
+
+```ts
+type ClockCaller = { tenantId: string | null; subjectId: string | null; assurance: string }
+type ClockRequestEvent = { readonly method: string }
+type MaybePromise<T> = T | Promise<T>
+type ClockDiagnosticsPorts<E extends ClockRequestEvent = ClockRequestEvent> = {
+  resolveCaller(event: E): MaybePromise<ClockCaller | null | undefined>
+  decide(caller: ClockCaller, action: string, resource: string): MaybePromise<{ allowed: boolean; reason?: string }>
+  resolvePreferences?(event: E, caller: ClockCaller): MaybePromise<Partial<ClockPreferences> | undefined>
+  provider?: ClockPort
+}
+type ClockDiagnosticPreferences = ClockPreferences
+type ClockDiagnosticSample = Reading & {
+  preferences: ClockDiagnosticPreferences
+  preferenceSource: 'host-resolved' | 'clock-defaults'
+  zones: readonly string[]
+  rules: ReturnType<typeof serverTimeRuleProvenance>
+}
+readClockDiagnosticSample(options?: { preferences?: Partial<ClockPreferences>; provider?: ClockPort }): ClockDiagnosticSample
+createClockDiagnosticsHandler<E extends ClockRequestEvent>(ports: ClockDiagnosticsPorts<E>): (event: E) => Promise<Response>
+```
+
+Each authority or preference port may return a value or a promise. The caller and decision must be independently verified for the current request and active tenant; a caller-supplied identity, stale assertion or unauthorised preference is not an acceptable substitute. HEAD returns the same status and headers as GET without a body. JSON responses use `application/json; charset=utf-8`. If the route is enabled without a ports file, or the file lacks `resolveCaller` or `decide`, the build or server start fails with `CLOCK_INVALID_CONFIG`, so the route is never registered without protection.
 
 | Method and path | Permission | Request | Responses |
 |---|---|---|---|
 | `GET /api/clock/diagnostics` (and `HEAD`, without a body) | `clock.diagnostics.read` on resource `clock:diagnostics` | No query or body is read. Preferences come only from `resolvePreferences`. | `200`: the diagnostic sample. <br>`401` `CLOCK_UNAUTHENTICATED`: no caller, or a caller with a null `subjectId`. <br>`403` `CLOCK_FORBIDDEN`: the decision is not `allowed: true`. <br>`503` `CLOCK_AUTHORISATION_UNAVAILABLE`: a caller or decision port failed. <br>`503` `CLOCK_PROVIDER_UNAVAILABLE`: the provider failed. <br>`405` `CLOCK_UNSUPPORTED_OPERATION` with `Allow: GET, HEAD`: any other method. <br>`500` `unclassified`: any other fault, including invalid host-resolved preferences. |
 
 Every response carries `Cache-Control: no-store`. The route resolves the caller first and decides second, and never decides for an unauthenticated caller. Any absent, failed or negative result fails closed, and no response other than `200` contains sample data. Error bodies are Error Normalisation's public projection with the public code disclosed; raw messages and parameters never appear. The request is safe and idempotent, so a client may retry a `503` after a pause. The route sets no rate limit; the host's request limits apply. `createClockDiagnosticsHandler(ports)` from `@nuxt-layers/clock/diagnostics-server` is the same handler for hosts that mount it themselves; it returns a web `Response`.
+
+### Approved protected-route target
+
+The accepted design requires a source-owned reusable protected route declaration and handler bound through the application composition boundary. That boundary verifies current caller authority and the resource decision before invoking the bound handler; the handler verifies the bound invocation and does not call IAM providers. Missing protected binding fails startup. The existing callback-based route described above is not evidence of that target being implemented. The binding signature and declaration format must be reconciled with the approved application composition/IAM contract before publishing a new callable export. No new export is claimed here. The target uses the default safe error projection; revision 1.3 explicitly discloses mapped public codes. Preserve the HTTP statuses and no-store requirement; reconcile the disclosure difference before accepting the target.
 
 ### Error normalisation
 
@@ -88,6 +119,16 @@ exception remains unclassified.
 
 Message keys are `clock.error.` followed by the code without its `CLOCK_` prefix, in kebab case: `CLOCK_INVALID_TIME_ZONE` → `clock.error.invalid-time-zone`. `clock.error.unknown` covers unclassified faults.
 
+The adapter signature uses the canonical provider types, not copied definitions:
+
+```ts
+import type { Context, Disclosure, Result } from '@nuxt-layers/error-normalisation'
+normaliseClockFailure(raw: unknown, context?: Context, disclosure?: Disclosure, source?: 'provider-unavailable'): Result
+clockErrorMessageKey(code: unknown): string | undefined
+```
+
+The approved target publishes an immutable source catalogue conforming to schema 1. Revision 1.3 keeps the catalogue private; the public catalogue export is an implementation gap. Unknown exceptions stay unclassified. The legacy explicit provider-failure source argument is only for a caller with independently established provider failure; it must never be derived from untrusted text.
+
 ## Help and interface messages
 
 Clock owns its interface wording and help; it publishes no wording in errors or results, only codes and message keys.
@@ -100,6 +141,8 @@ Clock owns its interface wording and help; it publishes no wording in errors or 
 | Native help | `help/<locale>/<topic>.md` | `@nuxt-layers/clock/help/*` | One Markdown topic per context: `clock.diagnostics`, `clock.diagnostics.overview`, `.preferences`, `.assurance`, `.facilities`. Front matter gives `topic`, `contexts`, `audience`, `access: protected`, `locale` and `contract`. |
 
 `package.json` declares the messages, help and setting declarations, and Clock's one permission, under `resources` (type, namespace `clock`, schema version, release, location, locales and access) for the host's resource composition. Messages are public; help is for the diagnostic workspace's authorised audience, so deliver it only behind the host's authorisation. The initial locale is `en-GB`. To add a language, the host passes its translated `clock.*` keys through the component's `messages` prop or its own i18n integration; untranslated keys fall back to `en-GB`. Each workspace section carries a `data-help-context` attribute with its context identifier, so the host's help presentation can offer the matching topic. Neither resource set requires Help or an i18n module.
+
+The approved message resolution order is requested locale, its language, en-GB, then key. Revision 1.3 accepts a flat override map rather than a locale catalogue; hosts must resolve the locale chain before passing the map. No new locale-aware export is claimed.
 
 ## Settings
 
@@ -205,7 +248,7 @@ formatInterchange(value: Value, format: InterchangeFormat): string | number  // 
 | `asn1UtcTime` | RFC 5280 §4.1.2.5.1 | X.509 certificate validity before 2050 (mTLS, SAML signing) | `YYMMDDHHMMSSZ`, years `50`–`99` as 19xx and `00`–`49` as 20xx, fixed by the standard | The same, for 1950–2049 only |
 | `asn1GeneralizedTime` | RFC 5280 §4.1.2.5.2 | X.509 validity from 2050 | `YYYYMMDDHHMMSSZ`, no fractional seconds | The same |
 
-Rules: every format resolves to an exact instant, so input without an offset or zone is rejected; names of days, months and zones are English as the standards define them, never localised; output is the strictest form the standard defines; truncation (`numericDate`, the ASN.1 formats and `rfc5322` drop fractional seconds) is documented, not silent. Input that does not match fails with `CLOCK_INVALID_INPUT`, an unknown format with `CLOCK_UNSUPPORTED_OPERATION`, and an instant outside a format's range (such as `asn1UtcTime` after 2049) with `CLOCK_INVALID_INPUT`. Where a format names the weekday, it must agree with the date. Every format shares canonical parsing's year range (`0001`–`9999`) and rejects leap seconds. `rfc3339` also accepts lower-case `t` and `z`, and treats `-00:00` as UTC. `numericDate` accepts at most 16 integer and 9 fractional digits; `epochMilliseconds` accepts integers only, and as numbers only safe integers; neither accepts exponent notation such as `1e9`. The asctime form of `httpDate` pads single-digit days with a space (`Nov  6`). Text input is at most 64 characters. RFC 850 two-digit years follow RFC 9110: a year more than 50 years after the clock's current year belongs to the previous century, so an injected `now()` makes this deterministic. Durations such as OAuth `expires_in` remain integer seconds added with `add`.
+Rules: every format resolves to an exact instant, so input without an offset or zone is rejected; names of days, months and zones are English as the standards define them, never localised; output is the strictest form the standard defines; truncation (`numericDate`, the ASN.1 formats and `rfc5322` drop fractional seconds) is documented, not silent. Input that does not match fails with `CLOCK_INVALID_INPUT`, an unknown format with `CLOCK_UNSUPPORTED_OPERATION`, and an instant outside a format's range (such as `asn1UtcTime` after 2049) with `CLOCK_INVALID_INPUT`. Where a format names the weekday, it must agree with the date. Every format shares canonical parsing's year range (`0001`–`9999`) and rejects leap seconds. `rfc3339` also accepts lower-case `t` and `z`, and treats `-00:00` as UTC. `numericDate` accepts at most 16 integer and 9 fractional digits; `epochMilliseconds` accepts integers only, and as numbers only safe integers; neither accepts exponent notation such as `1e9`. The asctime form of `httpDate` pads single-digit days with a space (`Nov  6`). Existing revision 1.3 limits protocol text to 64 characters; the approved design allows up to 256. Do not assume acceptance beyond 64 until the implementation is reconciled. RFC 850 two-digit years follow RFC 9110: a year more than 50 years after the clock's current year belongs to the previous century, so an injected `now()` makes this deterministic. Durations such as OAuth `expires_in` remain integer seconds added with `add`.
 
 ## Host passes
 
@@ -278,7 +321,9 @@ The second function delegates to the established strict resolution and conversio
 import { ClockError, useServerClock } from '@nuxt-layers/clock/server'
 try { useServerClock().toZone(instant, zone) }
 catch (error) { if (error instanceof ClockError && error.code === 'CLOCK_INVALID_TIME_ZONE') { /* ... */ } else throw error }
-``` `@nuxt-layers/clock` is solely the Nuxt layer configuration entry. Both helpers expose the same `createClock` operation set and read `runtimeConfig.public.clock`, with optional per-call overrides. No public import exposes private implementation paths. The `/server` entry is server-only: call it within a Nitro handler, not during module initialisation.
+```
+
+`@nuxt-layers/clock` is solely the Nuxt layer configuration entry. Both helpers expose the same `createClock` operation set and read `runtimeConfig.public.clock`, with optional per-call overrides. No public import exposes private implementation paths. The `/server` entry is server-only: call it within a Nitro handler, not during module initialisation.
 
 Client/SSR example:
 
@@ -362,7 +407,7 @@ Public operations, exposed through the same semantic service on client and serve
 
 | Operation | Signature | Behaviour |
 |---|---|---|
-| Current instant | `now(): Instant` | Reads injected clock or system clock; server is authoritative for security-sensitive uses |
+| Current instant | `now(): Instant` | Reads injected clock or system clock; server readings require independently sufficient assurance for security-sensitive uses |
 | Reading | `read(): Reading` | The current instant with its source, `host-provider` when the instance has a provider, otherwise `system-clock`, and the fixed assurance `not-verified`; instances only |
 | Calendar date | `today(timeZone?: string): CalendarDate` | Current date in the stated/default zone |
 | Strict parsing | `parse(kind: TemporalKind, input: string): Value` | Accepts documented canonical formats only; rejects ambiguity |
@@ -399,6 +444,26 @@ Public operations, exposed through the same semantic service on client and serve
 | Serialisation | `serialise(value: Value): string` | Returns validated canonical value without localisation |
 
 Functions are pure except `now`, `read`, `today`, `runtimeZoneHint` and `parseInterchange`, which read the clock or runtime (`parseInterchange` only for RFC 850 two-digit years). `/core` also exports `now`, `today` and `parseInterchange` bound to the system clock; use a clock instance to inject time. A date-only value is never silently interpreted as midnight UTC. Arithmetic crossing DST uses calendar semantics for zoned dates and elapsed-time semantics for instants; conversion between kinds must be explicit. Canonical strings accept 0–9 fractional-second digits; parsing preserves supplied precision, while `now()` emits milliseconds by default. Arithmetic results use at most nanosecond precision and must not silently round supplied values. Formatting is presentation-only and may reduce displayed precision.
+
+The duration and interval signatures are:
+
+```ts
+parseDuration(text: string): Duration
+isValidDuration(text: string): boolean
+serialiseDuration(d: Duration): string
+negateDuration(d: Duration): Duration
+totalDuration(d: Duration, unit: ElapsedUnit): number
+compareDurations(a: Duration, b: Duration): -1 | 0 | 1
+parseInterval(kind: IntervalKind, text: string): Interval
+isValidInterval(kind: IntervalKind, text: string): boolean
+serialiseInterval(i: Interval): string
+contains(i: Interval, value: Value): boolean
+overlaps(a: Interval, b: Interval): boolean
+intersect(a: Interval, b: Interval): Interval | null
+intervalLength(i: Interval): Duration | number
+```
+
+Factories return the frozen instance operation set in the table, with `read` available on instances only. `createClock(settings?: ClockSettings, provider?: ClockPort)` and `createRequiredClock(provider: ClockPort | null | undefined, settings?: ClockSettings)` are portable. `useClock(overrides?: ClockSettings, provider?: ClockPort)`, `useServerClock(overrides?: ClockSettings, provider?: ClockPort)` and `useRequiredServerClock(provider: ClockPort | null | undefined, overrides?: ClockSettings)` use the same operation set. The server-only operations must reject unsupported contexts; independent conformance is required.
 
 ### Arithmetic rules
 
@@ -437,7 +502,7 @@ Without a `unit`, instants and zoned values use seconds below a minute, minutes 
 
 ### Deadlines across daylight saving
 
-A deadline expressed in days, weeks or months is a calendar deadline: add calendar units to a `zonedDateTime` in a zone the caller states, with `disambiguation: 'compatible'`, then convert back to an instant for storage and comparison.
+For a deadline defined by calendar days, weeks or months, add calendar units to a `zonedDateTime` in the rule's zone with the domain owner's disambiguation policy, then convert back to an instant. The following example assumes that policy permits `compatible`.
 
 ```ts
 const due = clock.toInstant(clock.add(
@@ -450,7 +515,7 @@ const due = clock.toInstant(clock.add(
 
 - **Calendar days, not 24-hour blocks.** `instant` plus `hours: N * 24` is elapsed time; use it only when the rule really is a number of hours.
 - **The caller states the zone.** It is the jurisdiction the rule is read in (the controller's or the person's), resolved by the host; do not rely on the configured default `timeZone`, which is a presentation setting. `UTC` is acceptable only where the rule is defined in UTC.
-- **`compatible`, not the default `reject`.** A deadline must not fail because it lands in a gap or overlap: `compatible` moves a nonexistent local time forward by the gap and picks the earlier of two repeated times.
+- **Explicit policy.** Where the domain rule permits `compatible`, `compatible` moves a nonexistent local time forward by the gap and picks the earlier of two repeated times.
 - **End of a local day:** take `today(zone)` (or the start's local date), `add` calendar days to the `date`, and `resolveLocal` midnight of the following date with `compatible`; the deadline is strictly before that instant.
 - **Display:** a stored deadline is an instant. Show it in the zone the rule was computed in, and name that zone when another reader could see a different date (see *Headless surface*).
 
@@ -511,9 +576,31 @@ The host's Authorisation decides it for the caller's active tenant and assignmen
 
 No pages, standalone visual clock or date picker are provided. The optional artefact-owned `ClockDiagnostics` component is documented above. Its states are observed, stale, unavailable, checking and no access; it previews locale, zone (with its description and next transition), hour cycle, first day of week, display calendar and patterns, and demonstrates durations, intervals, periods and civil days; its wording comes from Clock's message catalogue and its help from `help/`. Headless consumers need no theme dependency.
 
+The approved workspace refreshes every five seconds while visible and on demand; no sampling continues after removal. Reset or removal discards local previews and simulations. Invalid inputs show inline localised guidance and preserve the previous valid preview. Sample state changes are announced to assistive technology, with keyboard operation, container responsiveness and light/dark support to WCAG 2.2 AA. Host navigation is visible only to authorised viewers. These are acceptance requirements, not a new verification claim.
+
 ## Headless surface
 
 A consuming screen must provide accessible labels for presented times, mark machine-readable times with `<time datetime>` using `htmlDateTime`, identify time zones when omission could mislead, and handle localisation and DST ambiguity. SSR must use an explicit stable locale/time zone; browser preference changes may be applied after hydration or passed through host-controlled SSR context. Do not treat formatted strings as stored values.
+
+## Dependency and composition reconciliation
+
+| Provider or owner | Public boundary and conditional behaviour |
+|---|---|
+| Error Normalisation | Schema-1 catalogue, `normaliseError` and public projection; required for error adapter and HTTP errors only; pure operations remain independent. |
+| Configuration | Host-mediated setting declarations and resolved values; optional. Existing Configuration contract describes six kebab-case keys and host-created declarations, whereas Clock owns nine declarations, mostly camel-case. The provider must reconcile key identity, full validation and declaration consumption before governed integration acceptance. Do not invent aliases or duplicate Clock validation. Until then use explicit host values or Clock defaults. |
+| Profile | Host resolves viewer locale and zone through Profile's authorised contract. No direct dependency or cross-viewer access. Missing preferences fall through. |
+| Authentication / Authorisation | Current verified caller and resource decision through protected composition. Required only for diagnostics. Existing revision 1.3 structural ports are host-bound; target protected declaration remains outstanding. No direct Clock-to-IAM imports. |
+| UI / Theme Manager | Component library and effective theme for optional diagnostics only. Headless operations continue if absent; do not render diagnostics without both. Theme Manager's current public contract reports unresolved compliant composition, so integrated presentation acceptance is conditional on its resolution. |
+| Infrastructure / Observability | Host obtains fresh read-only `utc-assurance` evidence and supplies the synchronous ClockPort; domain owner enforces trust policy. Infrastructure currently publishes assurance for Desktop only; no authoritative mode without adequate environment evidence. Neither is a Clock service import. |
+| Help / Localisation / Logging / Audit | Source-owned resource contributions and caller-owned safe error/evidence delivery. No runtime service dependency, implicit telemetry or audit write. |
+
+## Contract conformance and substitutes
+
+A substitute implements the documented entry points and instance semantics for the selected mode. Use fixed per-instance providers, real canonical validation and deterministic zone/locale fixtures with declared rule data. Exercise invalid input, incompatible kinds, range boundaries, precision, DST gaps/overlaps, half-open intervals, calendar versus elapsed arithmetic and provider absence/failure without fallback. Validate settings atomically and preserve independent request/viewer contexts. A route substitute must preserve method handling, caller-before-decision ordering, no-store, all response statuses, current authority and no sample on denial or failure. Never install a permissive test authority or mutable global provider in production. No substitute may claim trusted UTC solely from a reading.
+
+Independent acceptance must demonstrate core consumption without Nuxt initialisation, optional Nuxt composition within 50 lines, exact exports and type signatures, runtime parity, bounded parsing and documented performance, safe error projection, settings parity, and optional diagnostics accessibility and failure states. Integrated authoritative acceptance additionally requires fresh Infrastructure evidence and a protected operation that rejects insufficient assurance. No tests or acceptance are implied by publishing this document.
+
+Clock owns no storage, events, transactions, scheduled work, durable lifecycle, or business records. No retries occur in synchronous semantic operations. Wall-clock corrections can move readings backwards or forwards; consumers own monotonic timers, deadline reconciliation and expiry enforcement. No clock step revalidates expired credentials or independently authorises irreversible work. Temporal inputs and preferences may be personal data in context: consumers own lawful handling and retention; Clock retains no input/output and emits no telemetry.
 
 ## You will hit this
 
