@@ -78,7 +78,8 @@
     "./help/en-GB/clock.diagnostics.overview.md",
     "./help/en-GB/clock.diagnostics.preferences.md",
     "./settings",
-    "./settings/declarations.json"
+    "./settings/declarations.json",
+    "./node"
   ],
   "ports": [
     {
