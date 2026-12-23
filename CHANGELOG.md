@@ -2,6 +2,16 @@
 
 > **In short:** material design and contract changes, newest first.
 
+## 2026-12-23
+
+Documentation and declarations only; no runtime change.
+
+- Restructured the contract into the ADR-0012 order and specified the clock instance operation set and presentation zone, port handling, the diagnostics route responses, screen properties and slots, errors by operation, help and messages, compatibility and reference behaviour for substitutes.
+- Defined the Configuration keys that correspond to Clock's settings. Clock's own setting keys are unchanged.
+- Recorded where the implementation differs from the contract.
+- Declared public exports and host ports, and updated the capability and infrastructure declarations, resources, README and agent instructions.
+- Added the shared editor, Git attribute and Claude Code instruction files.
+
 ## 2026-12-16
 
 - Published the source-owned protected route declaration, bound private sample execution to verified request authority, supplied governed setting validation callbacks and locale-chain message resolution. Made integration-only peers optional for core consumption.

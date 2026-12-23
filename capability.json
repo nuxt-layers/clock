@@ -41,7 +41,7 @@
       "interfaces": [
         "setting-declaration"
       ],
-      "purpose": "Host-mediated governed settings; reconciliation outstanding."
+      "purpose": "Host-mediated governed settings under the Configuration keys in CONTRACT.md; never a runtime import."
     },
     {
       "capability": "UI",
@@ -60,6 +60,45 @@
         "effective-theme"
       ],
       "purpose": "Effective theme for optional diagnostic presentation; provider composition acceptance outstanding."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./core",
+    "./server",
+    "./diagnostics-server",
+    "./tailwind.css",
+    "./errors",
+    "./messages",
+    "./i18n/en-GB.json",
+    "./help/en-GB/clock.diagnostics.assurance.md",
+    "./help/en-GB/clock.diagnostics.facilities.md",
+    "./help/en-GB/clock.diagnostics.md",
+    "./help/en-GB/clock.diagnostics.overview.md",
+    "./help/en-GB/clock.diagnostics.preferences.md",
+    "./settings",
+    "./settings/declarations.json"
+  ],
+  "ports": [
+    {
+      "port": "ClockPort",
+      "optional": true,
+      "purpose": "Host-supplied current instant; required for authoritative time, otherwise the system clock"
+    },
+    {
+      "port": "resolveCaller",
+      "optional": true,
+      "purpose": "Verified caller; required only when the diagnostics route is enabled"
+    },
+    {
+      "port": "decide",
+      "optional": true,
+      "purpose": "Access decision for clock.diagnostics.read; required only when the diagnostics route is enabled"
+    },
+    {
+      "port": "resolvePreferences",
+      "optional": true,
+      "purpose": "Viewer's effective presentation preferences for the diagnostic sample"
     }
   ]
 }
