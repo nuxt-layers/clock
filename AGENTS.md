@@ -13,7 +13,8 @@ Work within the authorised scope; preserve unrelated work and report evidence, l
 ### Contract obligations
 
 - [CONTRACT.md](CONTRACT.md) is the single source of the public surface. Change it in the same pull request as any public change, with [capability.json](capability.json), [infrastructure-requirements.json](infrastructure-requirements.json), [README.md](README.md), [RESOURCES.md](RESOURCES.md) and [CHANGELOG.md](CHANGELOG.md) where affected.
-- Remove a row from the contract's table of implementation differences only in the change that closes it. Do not describe unimplemented behaviour as implemented or released.
+- The conceptual design and the contract are canonical: build from them, never from existing source code. Keep the source resources they name (`i18n/`, `help/`, `settings/declarations.json`).
+- Do not describe unimplemented behaviour as implemented or released. Remove the contract's and manifest's target status only on accepted implementation.
 - A change to ownership, permissions, semantics or dependencies beyond the conceptual design is made in the design first.
 
 ### Implementation rules

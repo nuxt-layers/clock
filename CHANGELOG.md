@@ -8,9 +8,12 @@ Documentation and declarations only; no runtime change.
 
 - Restructured the contract into the ADR-0012 order and specified the clock instance operation set and presentation zone, port handling, the diagnostics route responses, screen properties and slots, errors by operation, help and messages, compatibility and reference behaviour for substitutes.
 - Defined the Configuration keys that correspond to Clock's settings. Clock's own setting keys are unchanged.
-- Recorded where the implementation differs from the contract.
 - Declared public exports and host ports, and updated the capability and infrastructure declarations, resources, README and agent instructions.
 - Added the shared editor, Git attribute and Claude Code instruction files.
+- Recorded where the implementation differs from the contract.
+- Made the contract the specification for a rebuild: removed the implementation differences and source-code references, and marked the contract and manifest as a target.
+- Changed: a factory or composable given an invalid zone setting reports `CLOCK_INVALID_CONFIG`.
+- Specified compiled distribution, setting validator refusals, message fallback, the route declaration and workspace state text.
 
 ## 2026-12-16
 
