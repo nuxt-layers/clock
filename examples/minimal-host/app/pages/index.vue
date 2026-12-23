@@ -11,7 +11,7 @@ const restored = clock.parsePattern('date', formattedDate, preferences.datePatte
 
 // Runtime probe for tests/browsers.mjs: deterministic results computed during SSR and again
 // in each browser during hydration, so any engine difference is a hydration mismatch.
-// Localised `format` output is excluded because Intl wording may differ between engines.
+// Compare locale-sensitive output as well; incompatible locale/rule data must fail parity.
 const instant = clock.parse('instant', '2026-03-29T00:30:00.123456789Z')
 const autumn = '2026-10-25T01:30:00'
 const probe = JSON.stringify({
@@ -32,6 +32,12 @@ const probe = JSON.stringify({
   rfc850: clock.parseInterchange('httpDate', 'Sunday, 06-Nov-94 08:49:37 GMT').value,
   utcTime: clock.parseInterchange('asn1UtcTime', '491231235959Z').value,
   timeZones: clock.timeZones().join(' '),
+  formatted: clock.format(instant, { locale: 'en-GB', timeZone: 'UTC', dateStyle: 'full', timeStyle: 'medium' }),
+  range: clock.formatRange(clock.parse('date','2026-11-05'),clock.parse('date','2026-11-07'),{locale:'en-GB',dateStyle:'medium'}),
+  relative: clock.formatRelative(clock.parse('date','2026-11-07'),date,{locale:'en-GB'}),
+  duration: clock.formatDuration(clock.parseDuration('PT1H30M'),{locale:'en-GB',style:'long'}),
+  zoneDescription: clock.describeZone('Europe/London',instant.value,'en-GB'),
+  calendars: ['gregory','buddhist','japanese','roc','persian','hebrew','islamic-umalqura'].map(calendar=>clock.format(date,{calendar:calendar as import('@nuxt-layers/clock/core').DisplayCalendar,locale:'en-GB',dateStyle:'long'})),
   difference: clock.difference(clock.parse('instant', '2026-10-24T11:00:00Z'), instant, 'milliseconds'),
   midpoint: clock.midpoint(instant, clock.parse('instant', '2026-03-29T00:30:00.123456792Z')).value,
   zoneChecks: ['Europe/Kiev', 'Etc/UTC', 'europe/london', '+01:00'].map(clock.isValidTimeZone),
