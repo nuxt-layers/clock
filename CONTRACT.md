@@ -838,3 +838,23 @@ A substitute must give these results. Localised formatted text depends on runtim
 | `parseInterchange('httpDate', 'Sun, 06 Nov 1994 08:49:37 GMT')` | instant `1994-11-06T08:49:37Z` |
 | Provider throws, or returns a non-instant | `now`, `read` and `today` throw `CLOCK_PROVIDER_UNAVAILABLE`; pure operations still succeed |
 | Route: no caller / denied / port throws / provider fails / other method | `401` / `403` / `503` / `503` / `405` with `Allow: GET, HEAD` |
+
+
+## Additive Node provenance target (architecture PR #213, owner-approved refinement)
+
+The portable Node-only subpath `@nuxt-layers/clock/node` adds exactly the following two exports. The existing `/server` exports and their active-request restrictions remain unchanged.
+
+```ts
+import type { LocalDateTime, ZonedDateTime, Instant, Disambiguation } from '@nuxt-layers/clock/core'
+export type NodeRuleProvenance = { readonly runtime: 'node'; readonly nodeVersion: string;
+  readonly v8Version: string; readonly icuVersion: string|null; readonly tzdbVersion: string|null;
+  readonly evidence: 'runtime-reported' }
+export type NodeProvenancedResolution = { readonly localDateTime: LocalDateTime;
+  readonly timeZone: string; readonly disambiguation: Disambiguation;
+  readonly zonedDateTime: ZonedDateTime; readonly instant: Instant; readonly rules: NodeRuleProvenance }
+export declare function nodeTimeRuleProvenance(): NodeRuleProvenance
+export declare function resolveNodeLocalWithProvenance(local: LocalDateTime, timeZone: string,
+  disambiguation?: Disambiguation): NodeProvenancedResolution
+```
+
+Use identical strict input validation, default reject, gap/fold handling and ClockError codes as the existing server functions. No active request, Nuxt dependency, caller, network, persistence, fake runtime metadata or historical tzdb replay. Unsupported runtime refuses with CLOCK_UNSUPPORTED_OPERATION; unknown metadata is null, not invented. Runtime-reported metadata does not establish UTC quality. Scheduler and Workforce Scheduling retain local intent, rule evidence and chosen instant and own recurrence and business policy. Verify standalone Node and same-runtime parity, both disambiguations and default rejection, missing metadata and unchanged server restrictions before operational acceptance. This is target documentation, not an available export or accepted implementation.
