@@ -6,7 +6,7 @@ vi.mock('nuxt/server', () => ({
   defineEventHandler: <T>(handler: T) => handler,
 }))
 
-const { createClockDiagnosticsHandler, CLOCK_DIAGNOSTICS_PERMISSION, CLOCK_DIAGNOSTICS_RESOURCE } = await import('../server/diagnostics')
+const { clockDiagnosticsRoute, createClockDiagnosticsHandler, CLOCK_DIAGNOSTICS_PERMISSION, CLOCK_DIAGNOSTICS_RESOURCE } = await import('../server/diagnostics')
 const { validateClockPreferences, validateClockSetting, clockPreferenceDefaults } = await import('../shared/settings')
 
 type Ports = Parameters<typeof createClockDiagnosticsHandler>[0]
@@ -106,5 +106,51 @@ describe('settings validation', () => {
     expect(() => validateClockSetting('clock.diagnostics.route', 'yes')).toThrowError('CLOCK_INVALID_CONFIG')
     expect(() => validateClockSetting('clock.colour', 'blue')).toThrowError('CLOCK_INVALID_CONFIG')
     expect(() => validateClockSetting('clock.hourCycle', 'h25')).toThrowError('CLOCK_INVALID_CONFIG')
+  })
+})
+
+describe('CLK-049–054 isolated structural binding (not real IAM acceptance)', () => {
+  it('publishes immutable exact route declaration', () => {
+    expect(clockDiagnosticsRoute).toEqual({path:'/api/clock/diagnostics',methods:['GET','HEAD'],permission:'clock.diagnostics.read',resource:'clock:diagnostics',response:'ClockDiagnosticSample',errorProjection:'default-safe',cacheControl:'no-store',statuses:[200,401,403,405,500,503]})
+    expect(Object.isFrozen(clockDiagnosticsRoute)).toBe(true)
+    expect(Object.isFrozen(clockDiagnosticsRoute.methods)).toBe(true)
+    expect(Object.isFrozen(clockDiagnosticsRoute.statuses)).toBe(true)
+  })
+  it('never samples or resolves preferences for denied and malformed requests', async () => {
+    const now=vi.fn(()=> '2026-11-05T00:00:00Z')
+    const resolvePreferences=vi.fn(()=>({timeZone:'UTC'}))
+    for (const decision of [undefined,null,{allowed:false},{allowed:1}]) {
+      const response=await call({...allow,decide:()=>decision as never,provider:{now},resolvePreferences})
+      expect(response.status).toBe(403)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      expect(await response.json()).not.toHaveProperty('preferences')
+    }
+    expect(now).not.toHaveBeenCalled()
+    expect(resolvePreferences).not.toHaveBeenCalled()
+  })
+  it('isolates overlapping requests released in reverse order and checks authority anew', async () => {
+    const { deferred }=await import('./fixtures/reference')
+    const gate=deferred<void>(), entered=deferred<void>()
+    type Event={method:string;subject:string}
+    let revoked=false
+    const handler=createClockDiagnosticsHandler<Event>({
+      resolveCaller:event=>({tenantId:event.subject,subjectId:event.subject,assurance:'test'}),
+      decide:async caller=>{
+        if(caller.subjectId==='a'&&!revoked){entered.resolve();await gate.promise}
+        return {allowed:!revoked}
+      },
+      resolvePreferences:(_event,caller)=>({timeZone:caller.subjectId==='a'?'Asia/Tokyo':'Europe/London'}),
+      provider:{now:()=> '2026-11-05T00:00:00Z'},
+    })
+    const first=handler({method:'GET',subject:'a'})
+    await entered.promise
+    const second=await handler({method:'GET',subject:'b'})
+    gate.resolve()
+    expect((await second.json()).preferences.timeZone).toBe('Europe/London')
+    expect((await (await first).json()).preferences.timeZone).toBe('Asia/Tokyo')
+    revoked=true
+    const denied=await handler({method:'GET',subject:'a'})
+    expect(denied.status).toBe(403)
+    expect(await denied.json()).not.toHaveProperty('preferences')
   })
 })

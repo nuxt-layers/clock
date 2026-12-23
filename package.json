@@ -25,7 +25,18 @@
   "scripts": {
     "test": "vitest run --dir tests",
     "typecheck": "tsc --noEmit",
-    "typecheck:host": "pnpm --dir examples/minimal-host typecheck"
+    "typecheck:host": "pnpm --dir examples/minimal-host typecheck",
+    "test:unit": "vitest run tests/core.test.ts tests/calendar-zones-formatting.test.ts tests/durations-intervals.test.ts tests/interchange.test.ts tests/pattern-additions.test.ts tests/runtime-assumptions.test.ts tests/trusted-time.test.ts tests/semantic-acceptance.test.ts",
+    "test:contract": "vitest run tests/contract-acceptance.test.ts tests/public-surface.test.ts tests/resources.test.ts tests/error-normalisation.test.ts",
+    "test:types": "tsc --noEmit",
+    "test:architecture": "vitest run tests/architecture-acceptance.test.ts tests/presentation.test.ts && node scripts/check-composition.mjs",
+    "test:security": "vitest run tests/diagnostics-route.test.ts tests/error-normalisation.test.ts tests/contract-acceptance.test.ts",
+    "test:nuxt": "pnpm --dir examples/minimal-host test",
+    "test:browser": "pnpm --dir examples/minimal-host build && pnpm --dir examples/minimal-host test:browsers chromium firefox webkit",
+    "test:consumer": "node verification/consumer.mjs",
+    "test:performance": "vitest run verification/clock.performance.test.ts --no-file-parallelism --maxWorkers=1",
+    "test:traceability": "node verification/traceability.mjs",
+    "test:all": "pnpm test && pnpm test:types && pnpm test:architecture && pnpm test:nuxt && pnpm test:browser && pnpm test:consumer && pnpm test:performance && pnpm test:traceability"
   },
   "devDependencies": {
     "typescript": "6.0.3",

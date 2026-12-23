@@ -57,34 +57,9 @@ describe('explicit trusted host provider', () => {
   })
 })
 
-describe('server rule provenance', () => {
-  it('reports actual runtime metadata without fabricating missing versions', () => {
-    const versions = (globalThis as typeof globalThis & { process: { versions: Record<string, string | undefined> } }).process.versions
-    expect(serverTimeRuleProvenance()).toEqual({
-      runtime: 'node',
-      nodeVersion: versions.node,
-      v8Version: versions.v8,
-      icuVersion: versions.icu ?? null,
-      tzdbVersion: versions.tz ?? null,
-      evidence: 'runtime-reported',
-    })
-  })
-
-  it('preserves original local intent and DST disambiguation', () => {
-    const local = '2026-10-25T01:30:00.123456789'
-    const earlier = resolveServerLocalWithProvenance(local, 'Europe/London', 'earlier')
-    const later = resolveServerLocalWithProvenance(local, 'Europe/London', 'later')
-    expect(earlier).toMatchObject({
-      localDateTime: local, timeZone: 'Europe/London', disambiguation: 'earlier',
-      zonedDateTime: local + '+01:00[Europe/London]',
-      instant: '2026-10-25T00:30:00.123456789Z',
-    })
-    expect(later.instant).toBe('2026-10-25T01:30:00.123456789Z')
-    expect(later.rules).toEqual(earlier.rules)
-    expect(() => resolveServerLocalWithProvenance(local, 'Europe/London')).toThrowError('CLOCK_AMBIGUOUS_LOCAL_TIME')
-  })
-
-  it('does not fabricate resolution for a DST gap', () => {
-    expect(() => resolveServerLocalWithProvenance('2026-03-29T01:30:00', 'Europe/London')).toThrowError('CLOCK_NONEXISTENT_LOCAL_TIME')
+describe('CLK-047 server request boundary', () => {
+  it('rejects provenance operations outside an active request', () => {
+    expect(() => serverTimeRuleProvenance()).toThrowError('CLOCK_UNSUPPORTED_OPERATION')
+    expect(() => resolveServerLocalWithProvenance('2026-11-05T12:00:00','UTC')).toThrowError('CLOCK_UNSUPPORTED_OPERATION')
   })
 })
