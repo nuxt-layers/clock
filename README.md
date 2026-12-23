@@ -16,7 +16,7 @@ Clock does not synchronise or certify time, schedule work, apply business deadli
 
 ## Status
 
-A development implementation of the portable core, the Nuxt layer and the diagnostics workspace exists. It has not been independently accepted or released, and it differs from the contract in the ways listed at the top of [CONTRACT.md](CONTRACT.md).
+[CONTRACT.md](CONTRACT.md) is a target contract. With the conceptual design it is the canonical record from which the implementation is to be built. Existing source code does not conform to it and is not a reference. Nothing is accepted or released.
 
 ## Requirements and integration
 
